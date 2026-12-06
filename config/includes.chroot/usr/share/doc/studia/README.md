@@ -14,10 +14,12 @@ Studia est une distribution Linux live basée sur Debian et le bureau GNOME.
 ```sh
 studia-info                 # résumé du système
 sudo apt update             # mettre à jour les index
-sudo apt install paquet    # installer un logiciel
-flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak search logiciel
+sudo apt install paquet     # installer un logiciel
 ```
+
+Studia est volontairement ultra-minimal : GNOME Terminal est la seule
+application utilisateur préinstallée. Les composants système du bureau
+(GNOME Paramètres, terminal, outils d'administration) restent disponibles.
 
 Les modifications d'une session live ne sont pas conservées après extinction,
 sauf si un disque ou une persistance a été configuré au lancement.

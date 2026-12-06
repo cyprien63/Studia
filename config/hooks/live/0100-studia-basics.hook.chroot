@@ -36,16 +36,13 @@ if [ -f /etc/sudoers.d/studia ]; then
 fi
 
 echo "[studia] Services systemd"
-for service in NetworkManager.service bluetooth.service cups.service power-profiles-daemon.service gdm3.service; do
+for service in NetworkManager.service bluetooth.service power-profiles-daemon.service gdm3.service; do
   systemctl enable "$service" >/dev/null 2>&1 || true
 done
 systemctl set-default graphical.target >/dev/null 2>&1 || true
 
 echo "[studia] Désactivation des mises à jour automatiques pendant la session live"
 systemctl disable apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
-
-echo "[studia] Répertoires Flatpak"
-mkdir -p /var/lib/flatpak /etc/flatpak/remotes.d
 
 echo "[studia] Caches de polices, icônes, MIME et applications"
 fc-cache -f >/dev/null 2>&1 || true

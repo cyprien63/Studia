@@ -1,6 +1,8 @@
 # Dépôts APT supplémentaires
 
-Ce dossier est vide par défaut.
+Ce dossier contient l'épingle `00-studia-minimal.pref.chroot`, qui exclut le
+métapaquet `gnome-session` pendant le build (il tirerait Nautilus). Les dépôts
+supplémentaires peuvent être ajoutés ici.
 
 live-build copie chaque fichier de `config/archives/` dans le chroot selon son
 suffixe :

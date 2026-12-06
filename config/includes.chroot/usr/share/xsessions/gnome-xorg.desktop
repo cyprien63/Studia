@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=GNOME (Xorg)
+Name[fr]=GNOME (Xorg)
+Comment=Session GNOME Studia (Xorg, secours)
+Comment[fr]=Session GNOME Studia (Xorg, secours)
+Exec=/usr/bin/gnome-session
+TryExec=/usr/bin/gnome-session
+Type=Application
+DesktopNames=GNOME

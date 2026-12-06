@@ -127,8 +127,8 @@ cat config/common
    `STUDIA_ARCHIVE_AREAS` dans `scripts/build.conf`.
 3. Vérifiez l'architecture (`amd64`).
 4. Certains paquets changent de nom entre Debian. Exemple : `dnsutils` est
-   devenu `bind9-dnsutils`, `gnome-bluetooth` est remplacé par
-   `gnome-bluetooth-sendto`.
+   devenu `bind9-dnsutils`, `libncurses5-dev` est remplacé par
+   `libncurses-dev`.
 
 Test dans le chroot :
 
@@ -158,7 +158,7 @@ Puis reconstruisez proprement :
 Le log donne généralement la liste des paquets en conflit. Causes courantes :
 
 - deux thèmes/daemons qui fournissent le même fichier ;
-- un paquet Flatpak/Debian en double ;
+- un paquet fourni par deux dépôts différents ;
 - un dépôt tiers qui écrase une version Debian.
 
 Solutions :
@@ -201,10 +201,13 @@ exit 101
 Placez-le dans un hook `0050-studia-policy-rc.hook.chroot` (avant les autres
 hooks), avec `chmod +x`.
 
-### Recommends non désirés
+### Recommends et composants manquants
 
-Voir [`logiciels.md`](logiciels.md#attention-aux-paquets-recommandés) :
-`STUDIA_APT_RECOMMENDS=false`, pinning à `-1`, ou purge dans un hook.
+Studia désactive volontairement les *Recommends* (`STUDIA_APT_RECOMMENDS=false`).
+Un composant utile peut donc manquer : ajoutez-le explicitement dans une liste
+de paquets. Pour réactiver les Recommends ou exclure un paquet précis, voir
+[`logiciels.md`](logiciels.md#recommends-désactivés-par-défaut) : pinning à
+`-1`, ou purge dans un hook.
 
 ### Firmware absent
 
@@ -610,14 +613,23 @@ Causes fréquentes :
 
 - pilote graphique absent (firmware/GPU) → testez `nomodeset` ;
 - `gdm3` non installé (liste `desktop` erronée) ;
-- session GNOME incomplète ;
-- extension GNOME Shell incompatible.
+- `gnome-session-bin` absent ou fichiers de session Studia manquants ;
+- extension GNOME Shell incompatible (aucune n'est installée par défaut).
 
 ### Session GNOME vide ou qui boucle
 
 ```sh
 journalctl -b --no-pager | grep -iE "gnome-shell|gdm|segfault|crash"
 coredumpctl list
+```
+
+Vérifiez les définitions de session fournies par Studia :
+
+```sh
+ls -l /usr/share/wayland-sessions/gnome.desktop
+ls -l /usr/share/xsessions/gnome-xorg.desktop
+ls -l /usr/share/gnome-session/sessions/gnome.session
+dpkg -l gnome-session-bin
 ```
 
 Désactivez les extensions :
@@ -683,8 +695,8 @@ sudo dmesg | grep -i firmware
 
 ### Pas d'espace disque dans la session
 
-La session live utilise un overlay en RAM. Les grosses installations (Flatpak,
-LibreOffice supplémentaire) peuvent saturer.
+La session live utilise un overlay en RAM. Les grosses installations (navigateur,
+suite bureautique, Flatpak ajoutés) peuvent saturer.
 
 ```sh
 df -h
@@ -731,8 +743,14 @@ sudo mount -o loop /mnt/studia-iso/live/filesystem.squashfs /mnt/studia-root
 ### Vérifier les paquets embarqués
 
 ```sh
+# Composants attendus
 grep -x "gdm3" dist/studia-*-amd64.packages
-grep -x "gnome-core" dist/studia-*-amd64.packages
+grep -x "gnome-session-bin" dist/studia-*-amd64.packages
+grep -x "gnome-terminal" dist/studia-*-amd64.packages
+
+# Doivent être absents de l'image minimale
+grep -x "gnome-session" dist/studia-*-amd64.packages
+grep -x "nautilus" dist/studia-*-amd64.packages
 grep -x "firefox-esr" dist/studia-*-amd64.packages
 ```
 

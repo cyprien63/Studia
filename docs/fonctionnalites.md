@@ -252,7 +252,7 @@ L'utilisateur `studia` est référencé dans plusieurs fichiers :
 scripts/build.conf                                  (username=, user-fullname=)
 config/includes.chroot/etc/sudoers.d/studia         (nom du fichier et contenu)
 config/includes.chroot/etc/gdm3/daemon.conf         (AutomaticLogin=)
-config/includes.chroot/etc/dconf/db/local.d/00-studia (favoris, chemins)
+config/includes.chroot/etc/dconf/db/local.d/00-studia-defaults (favoris, chemins)
 config/includes.chroot/etc/skel/                    (profil par défaut)
 config/hooks/live/*.hook.chroot                     (références éventuelles)
 ```

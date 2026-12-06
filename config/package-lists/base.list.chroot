@@ -48,17 +48,18 @@ bind9-dnsutils
 curl
 iproute2
 iputils-ping
+libpam-systemd
 net-tools
 network-manager
-network-manager-gnome
+network-manager-l10n
 openssh-client
+wireless-regdb
 wpasupplicant
 
 # --- Stockage et périphériques ----------------------------------------------
 cryptsetup
 dosfstools
 e2fsprogs
-gparted
 ntfs-3g
 parted
 udisks2

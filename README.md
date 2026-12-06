@@ -13,7 +13,7 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 | Version | voir [`VERSION`](VERSION) (actuellement `0.1.0`) |
 | Base | Debian `trixie` |
 | Architecture | `amd64` |
-| Bureau | GNOME 48 (thème sombre, Papirus, Inter, JetBrains Mono) |
+| Bureau | GNOME 48 ultra-minimal (thème sombre, Papirus, Inter, JetBrains Mono) |
 | Session live | utilisateur `studia`, connexion automatique, `sudo` sans mot de passe |
 | Langue / clavier | `fr_FR.UTF-8` / français (`fr`) |
 | Fuseau horaire | `Europe/Paris` |
@@ -47,13 +47,15 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 
 Studia fournit :
 
-- un bureau GNOME minimal et cohérent (GNOME Core + quelques applications) ;
-- Firefox ESR en français, LibreOffice (Writer, Calc, Impress) en français ;
-- la prise en charge du français (orthographe, grammaire, césure) ;
-- PipeWire, Bluetooth, impression, Flatpak et GNOME Software ;
+- un bureau GNOME 48 volontairement ultra-minimal : GNOME Shell, GDM, la
+  session, les réglages et les services essentiels, sans application
+  utilisateur superflue ;
+- une seule application utilisateur préinstallée : GNOME Terminal ;
+- la prise en charge du français (langue, clavier, polices) ;
+- PipeWire, Bluetooth, gestion de l'énergie et portails XDG ;
 - les firmwares Wi-Fi/GPU les plus courants (dépôt `non-free-firmware`) ;
 - des valeurs par défaut GNOME appliquées via `dconf` système ;
-- un outil `studia-info` (menu des applications et terminal) ;
+- un outil `studia-info` utilisable dans le terminal ;
 - un fond d'écran et un logo Studia ;
 - des scripts de compilation et de test QEMU documentés.
 
@@ -66,7 +68,8 @@ Studia/
 ├── compile.sh                     # compilation complète de l'ISO
 ├── run.sh                         # lancement de l'ISO dans QEMU
 ├── VERSION                        # version de la distribution
-├── README.md
+├── README.md                      # documentation principale
+├── AGENT.md                       # architecture et guide pour les agents
 ├── LICENSE
 │
 ├── scripts/
@@ -100,13 +103,16 @@ Studia/
 │   │   │   ├── hostname, hosts, issue.net
 │   │   │   └── os-release, lsb-release, issue, studia-version (générés)
 │   │   └── usr/
+│   │       ├── lib/systemd/user/gnome-session@gnome.target.d/gnome.session.conf
 │   │       ├── local/bin/studia-info
 │   │       └── share/
-│   │           ├── applications/studia-info.desktop
 │   │           ├── backgrounds/studia/studia-wallpaper.svg
+│   │           ├── doc/studia/README.md
+│   │           ├── gnome-session/sessions/gnome.session
 │   │           ├── icons/hicolor/scalable/apps/studia-logo.svg
 │   │           ├── pixmaps/studia-logo.svg
-│   │           └── doc/studia/README.md
+│   │           ├── wayland-sessions/gnome.desktop
+│   │           └── xsessions/gnome-xorg.desktop
 │   │
 │   ├── includes.binary/           # fichiers copiés à la racine de l'ISO
 │   │   └── README.txt
@@ -117,7 +123,9 @@ Studia/
 │   │   └── 0300-studia-cleanup.hook.chroot
 │   │
 │   ├── bootloaders/splash.svg     # écran d'amorçage
-│   └── archives/README.md         # dépôts APT supplémentaires
+│   └── archives/
+│       ├── 00-studia-minimal.pref.chroot  # exclut gnome-session/Nautilus
+│       └── README.md              # dépôts APT supplémentaires
 │
 └── docs/
     ├── logiciels.md               # ajouter/retirer des logiciels
@@ -403,19 +411,30 @@ sont autorisés, ainsi que les directives conditionnelles de live-build
 séparées par thème :
 
 - `base` : noyau, réseau, stockage, firmware, outils système ;
-- `desktop` : GNOME, GDM, PipeWire, Bluetooth, impression, Flatpak ;
-- `apps` : navigateur, bureautique, médias, utilitaires ;
-- `fonts` : Inter, JetBrains Mono, Cantarell, Noto Emoji ;
-- `themes` : Adwaita, Papirus, Yaru, Arc.
+- `desktop` : GNOME ultra-minimal, GDM, session, PipeWire, Bluetooth,
+  gestion de l'énergie et portails XDG ;
+- `apps` : GNOME Terminal uniquement ;
+- `fonts` : Inter, JetBrains Mono, Cantarell, DejaVu, Noto Emoji ;
+- `themes` : Adwaita, Papirus.
 
 `live-build` ajoute automatiquement `live-boot`, `live-config`,
 `live-config-systemd` et `systemd-sysv` dans `live.list.chroot` (généré).
+
+Les recommandations APT sont désactivées (`STUDIA_APT_RECOMMENDS=false`) :
+chaque composant indispensable est donc listé explicitement. Le fichier
+`config/archives/00-studia-minimal.pref.chroot` exclut en plus le métapaquet
+`gnome-session`, qui tirerait `xdg-desktop-portal-gnome` puis Nautilus. Studia
+fournit ses propres définitions de session et utilise `gnome-session-bin`.
 
 ### `config/includes.chroot/`
 
 Copié tel quel dans le système live après l'installation des paquets. C'est ici
 que se trouvent les fichiers `/etc`, les binaires locaux, les thèmes et les
-fonds d'écran.
+fonds d'écran. On y trouve aussi les définitions de session GNOME
+(`usr/share/gnome-session/sessions/gnome.session`,
+`usr/share/wayland-sessions/gnome.desktop`,
+`usr/share/xsessions/gnome-xorg.desktop`) et le drop-in systemd associé, qui
+remplacent ceux du métapaquet `gnome-session`.
 
 ### `config/includes.binary/`
 
@@ -469,11 +488,11 @@ echo "votre-paquet" >> config/package-lists/apps.list.chroot
 
 Remplacez `config/includes.chroot/usr/share/backgrounds/studia/studia-wallpaper.svg`
 et ajustez éventuellement les URI dans
-`config/includes.chroot/etc/dconf/db/local.d/00-studia`.
+`config/includes.chroot/etc/dconf/db/local.d/00-studia-defaults`.
 
 ### Changer les valeurs GNOME par défaut
 
-Éditez `config/includes.chroot/etc/dconf/db/local.d/00-studia`. Le hook
+Éditez `config/includes.chroot/etc/dconf/db/local.d/00-studia-defaults`. Le hook
 `0200-studia-dconf` recompile la base à chaque build. Pour tester une valeur :
 
 ```sh
@@ -533,7 +552,7 @@ Les causes les plus fréquentes :
 | Plus d'espace disque | `./compile.sh --purge`, libérez ≥ 20 Gio. |
 | Écran noir dans QEMU | Testez `--bios`, `--gl`, ou augmentez `--ram`. |
 | QEMU très lent | Activez KVM (`/dev/kvm`, groupe `kvm`). |
-| Session GNOME absente | Vérifiez `gdm3`, `gnome-core`, les logs de build. |
+| Session GNOME absente | Vérifiez `gdm3`, `gnome-session-bin`, les fichiers de session fournis et les logs de build. |
 | UEFI ne démarre pas | Installez `ovmf`, testez `--bios`, vérifiez la clé USB. |
 
 Guide complet : [`docs/depannage.md`](docs/depannage.md).
@@ -550,6 +569,8 @@ Guide complet : [`docs/depannage.md`](docs/depannage.md).
   icônes, fond d'écran, extensions, `dconf`/`gsettings`.
 - [`docs/depannage.md`](docs/depannage.md) — build, dépendances, cache, QEMU,
   erreurs de configuration.
+- [`AGENT.md`](AGENT.md) — architecture complète du dépôt, rôle de chaque
+  fichier, pipeline de build, règles et checklist pour les agents.
 
 ---
 
@@ -557,5 +578,5 @@ Guide complet : [`docs/depannage.md`](docs/depannage.md).
 
 MIT — voir [`LICENSE`](LICENSE).
 
-Les composants logiciels inclus dans l'ISO (Debian, GNOME, Firefox, LibreOffice,
+Les composants logiciels inclus dans l'ISO (Debian, GNOME, GNOME Terminal,
 etc.) conservent leurs licences respectives.

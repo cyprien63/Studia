@@ -1,10 +1,56 @@
-# ---------------------------------------------------------------------------
-# État et sorties générés par live-build
-# ---------------------------------------------------------------------------
+# =============================================================================
+# Studia — fichiers ignorés par Git
+# =============================================================================
+# Le dépôt ne versionne que les sources nécessaires au build : scripts,
+# configuration live-build, listes de paquets, hooks, includes, templates,
+# documentation et identité visuelle.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Artefacts live-build et sorties de compilation
+# -----------------------------------------------------------------------------
+/auto/
 /binary/
-/chroot/
+/binary.hybrid.iso
 /cache/
+/chroot/
 /source/
+/build/
+/dist/
+/logs/
+/local/
+/.build/
+
+*.iso
+*.iso.zsync
+*.hybrid.iso
+*.img
+*.raw
+*.qcow2
+*.fd
+*.vdi
+*.vmdk
+*.ovf
+*.ova
+
+*.contents
+*.files
+*.packages
+*.size
+*.log
+*.pid
+
+# Métadonnées et sommes de contrôle produites par le build
+*.squashfs
+*.manifest
+*.zsync
+*.sha256
+*.sha512
+*.torrent
+
+# -----------------------------------------------------------------------------
+# Configuration générée par lb config (recréée à chaque build)
+# -----------------------------------------------------------------------------
 /config/binary
 /config/bootstrap
 /config/chroot
@@ -18,45 +64,43 @@
 /config/includes.chroot_before_packages
 /config/includes.installer
 /config/includes.source
-/config/packages
-/config/packages.binary
-/config/packages.chroot
 /config/preseed
 /config/rootfs
 /config/hooks/normal/
 /config/package-lists/live.list.chroot
 
-# Hooks par défaut de live-build (recréés à chaque lb config)
+# Hooks par défaut ajoutés par lb config
 /config/hooks/live/0010-disable-kexec-tools.hook.chroot
 /config/hooks/live/0050-disable-sysvinit-tmpfs.hook.chroot
 
-# Fichiers rendus depuis templates/ par compile.sh
+# Fichiers d'identité rendus depuis templates/ par compile.sh
 /config/includes.chroot/etc/os-release
 /config/includes.chroot/etc/lsb-release
 /config/includes.chroot/etc/issue
 /config/includes.chroot/etc/studia-version
 
-# ---------------------------------------------------------------------------
-# Artefacts de compilation et de test
-# ---------------------------------------------------------------------------
-/dist/
-/logs/
-/build/
-*.iso
-*.iso.zsync
-*.hybrid.iso
-*.contents
-*.files
-*.packages
-*.size
-
-# Disques virtuels et variables UEFI de QEMU
-*.qcow2
-*.fd
-
-# ---------------------------------------------------------------------------
-# Divers
-# ---------------------------------------------------------------------------
-*.swp
+# -----------------------------------------------------------------------------
+# Fichiers temporaires, sauvegardes et métadonnées système
+# -----------------------------------------------------------------------------
 *~
+*.swp
+*.swo
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.old
+*.part
+*.crdownload
+
 .DS_Store
+._*
+Thumbs.db
+desktop.ini
+.directory
+Icon
+ehthumbs.db
+
+/.cache/
+/.local/

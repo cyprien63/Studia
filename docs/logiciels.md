@@ -16,10 +16,10 @@ Les paquets sont répartis dans `config/package-lists/` :
 | Fichier | Contenu |
 | --- | --- |
 | `base.list.chroot` | noyau, réseau, stockage, firmware, outils système |
-| `desktop.list.chroot` | GNOME, GDM, PipeWire, Bluetooth, impression, Flatpak |
-| `apps.list.chroot` | Firefox, LibreOffice, médias, utilitaires GNOME |
-| `fonts.list.chroot` | Inter, JetBrains Mono, Cantarell, Noto Emoji |
-| `themes.list.chroot` | Adwaita, Papirus, Yaru, Arc |
+| `desktop.list.chroot` | GNOME ultra-minimal, GDM, session, PipeWire, Bluetooth, énergie, portails XDG |
+| `apps.list.chroot` | GNOME Terminal uniquement |
+| `fonts.list.chroot` | Inter, JetBrains Mono, Cantarell, DejaVu, Noto Emoji |
+| `themes.list.chroot` | Adwaita, Papirus |
 
 Chaque ligne non vide contient un nom de paquet Debian. Les commentaires
 commencent par `#`. Les listes sont concaténées par live-build ; un même paquet
@@ -94,43 +94,41 @@ Supprimez la ligne de la liste concernée, puis reconstruisez :
 ./compile.sh --clean
 ```
 
-### Attention aux paquets recommandés
+### Recommends désactivés par défaut
 
-Studia construit avec `APT::Install-Recommends "true"` (valeur
-`STUDIA_APT_RECOMMENDS=true`). Un paquet retiré de vos listes peut donc revenir
-par les *Recommends* d'un métapaquet, par exemple `gnome-core` recommande
-`firefox-esr`.
+Studia construit avec `APT::Install-Recommends "false"` (valeur
+`STUDIA_APT_RECOMMENDS=false`). C'est volontaire : sans cela, les métapaquets
+GNOME réintroduiraient Firefox, Nautilus, GNOME Software et de nombreuses
+applications. **Conséquence : tout composant dont vous avez besoin doit être
+listé explicitement** dans l'une des listes de paquets.
 
-Trois solutions :
-
-**a. Désactiver globalement les recommandations** (puis lister explicitement
-tout ce dont vous avez besoin) :
+Pour réactiver les recommandations (déconseillé pour l'image minimale) :
 
 ```sh
-STUDIA_APT_RECOMMENDS=false ./compile.sh --purge
+STUDIA_APT_RECOMMENDS=true ./compile.sh --purge
 ```
 
-**b. Épingler le paquet à priorité négative** dans
-`config/archives/00-exclusions.pref.chroot` :
+Pour exclure malgré tout un paquet précis, épinglez-le à priorité négative
+dans `config/archives/00-exclusions.pref.chroot` :
 
 ```text
-Package: firefox-esr
+Package: paquet-indesirable
 Pin: release *
 Pin-Priority: -1
 ```
 
-**c. Purger après installation** dans un hook
+Vous pouvez aussi le purger après installation dans un hook
 `config/hooks/live/0150-studia-remove-apps.hook.chroot` :
 
 ```sh
 #!/bin/sh
 set -e
-apt-get purge -y firefox-esr
+apt-get purge -y paquet-indesirable
 apt-get autoremove -y
 ```
 
-La méthode (b) est la plus propre pour une exclusion définitive ; la méthode
-(c) est utile pour retirer un paquet sans casser ses dépendances.
+L'épingle est la méthode la plus propre pour une exclusion définitive ; la
+purge est utile pour retirer un paquet sans casser ses dépendances.
 
 ### Vérifier ce qui sera installé
 
@@ -144,20 +142,41 @@ Plus simplement, consultez `dist/studia-*-amd64.packages` après le build.
 
 ---
 
-## 4. Comprendre les métapaquets
+## 4. Comprendre les métapaquets GNOME
 
-`gnome-core` est un métapaquet : il dépend de GNOME Shell, GDM, Nautilus,
-GNOME Software, etc. Il recommande aussi Firefox, GNOME Tour, `locales-all`,
-`network-manager` et quelques autres.
+Studia n'installe volontairement **ni `gnome` ni `gnome-core` ni
+`gnome-session`** :
 
-Conséquences :
+- `gnome` et `gnome-core` dépendent de nombreuses applications (Nautilus,
+  GNOME Software, visionneuses, etc.) et recommandent Firefox, GNOME Tour,
+  `locales-all`, `network-manager`, etc. ;
+- `gnome-session` dépend de `xdg-desktop-portal-gnome`, qui dépend lui-même de
+  `nautilus` : l'installer réintroduit un gestionnaire de fichiers.
 
-- inutile de lister `gnome-shell`, `gdm3` ou `nautilus` séparément — c'est fait
-  ici pour la lisibilité, mais les dépendances suffisent ;
-- retirer une application fournie par `gnome-core` peut nécessiter une
-  exclusion (voir ci-dessus) ;
-- `gnome` (sans `-core`) installe beaucoup plus d'applications : Studia reste
-  volontairement sur `gnome-core`.
+Studia installe donc `gnome-shell`, `gdm3`, `gnome-settings-daemon`,
+`gnome-control-center` et `gnome-session-bin`, puis fournit ses propres
+définitions de session dans `config/includes.chroot/usr/share/` :
+
+- `gnome-session/sessions/gnome.session` ;
+- `wayland-sessions/gnome.desktop` ;
+- `xsessions/gnome-xorg.desktop` ;
+- `../lib/systemd/user/gnome-session@gnome.target.d/gnome.session.conf`.
+
+Le fichier `config/archives/00-studia-minimal.pref.chroot` épingle
+`gnome-session` à priorité négative **pendant le build** pour qu'APT ne le
+choisisse pas comme alternative de la dépendance de `gdm3`. Il n'est pas copié
+dans l'ISO finale.
+
+Pour revenir à une session GNOME standard avec Nautilus et les portails GNOME :
+
+1. supprimez `config/archives/00-studia-minimal.pref.chroot` ;
+2. ajoutez `gnome-session` et `xdg-desktop-portal-gnome` à
+   `config/package-lists/desktop.list.chroot` ;
+3. supprimez les fichiers de session fournis dans `config/includes.chroot/` ;
+4. reconstruisez avec `./compile.sh --purge`.
+
+Pour ajouter une application précise sans changer de modèle, préférez toujours
+une ligne dans `apps.list.chroot`.
 
 ---
 
@@ -260,8 +279,8 @@ Exemple `config/hooks/live/0150-studia-apt.hook.chroot` :
 set -e
 export DEBIAN_FRONTEND=noninteractive
 
-apt-mark hold firefox-esr
-apt-get purge -y gnome-maps
+apt-mark hold linux-image-amd64
+apt-get purge -y paquet-indesirable
 apt-get clean
 ```
 
@@ -318,33 +337,38 @@ cache APT peut contenir des index obsolètes.
 # Liste triée des paquets de l'ISO
 grep -v '^#' dist/studia-*-amd64.packages | sort > /tmp/installed.txt
 
-# Rechercher un paquet
-grep -x "firefox-esr" /tmp/installed.txt
+# Vérifier que GNOME Terminal est présent
+grep -x "gnome-terminal" /tmp/installed.txt
+
+# Vérifier qu'aucune application superflue n'a été tirée
+grep -x "nautilus" /tmp/installed.txt && echo "Nautilus présent !" || true
+grep -x "firefox-esr" /tmp/installed.txt && echo "Firefox présent !" || true
+grep -x "libreoffice-writer" /tmp/installed.txt && echo "LibreOffice présent !" || true
 
 # Taille approximative des paquets
 du -sh chroot/var/lib/dpkg
 
 # Dans le chroot
-sudo chroot chroot dpkg -l | grep -i libreoffice
+sudo chroot chroot dpkg -l | grep -i gnome-terminal
 ```
 
 ---
 
 ## 8. Cas concrets
 
-### Remplacer Firefox par un autre navigateur
+### Ajouter un navigateur (aucun n'est installé par défaut)
 
-```text
-# config/archives/00-exclusions.pref.chroot
-Package: firefox-esr
-Pin: release *
-Pin-Priority: -1
-```
+Studia ne fournit ni Firefox ni Chromium. Pour en ajouter un :
 
 ```sh
-echo "chromium" >> config/package-lists/apps.list.chroot
-./compile.sh --purge
+echo "firefox-esr" >> config/package-lists/apps.list.chroot
+# facultatif : paquet de langue française
+echo "firefox-esr-l10n-fr" >> config/package-lists/apps.list.chroot
+./compile.sh --clean
 ```
+
+Remplacez `firefox-esr` par `chromium` si vous préférez Chromium. Vérifiez que
+le paquet et son éventuel paquet de langue existent dans `trixie`.
 
 ### Ajouter les outils de développement
 
@@ -359,10 +383,18 @@ EOF
 ./compile.sh --clean
 ```
 
-### Ajouter un logiciel Flatpak au premier démarrage
+### Ajouter Flatpak (facultatif)
 
-Les Flatpaks ne sont pas installés dans l'image (ils vivent dans
-`/var/lib/flatpak`). Pour proposer Flathub :
+Flatpak n'est pas installé dans l'image minimale. Pour l'ajouter :
+
+```sh
+echo "flatpak" >> config/package-lists/base.list.chroot
+./compile.sh --clean
+```
+
+Ajoutez éventuellement `gnome-software` à `apps.list.chroot` pour une interface
+graphique. Les Flatpaks eux-mêmes vivent dans `/var/lib/flatpak` et ne sont pas
+inclus dans l'ISO. Pour proposer Flathub au premier démarrage :
 
 ```sh
 # Dans un hook, si le réseau est disponible pendant le build :
@@ -384,6 +416,7 @@ démarrage.
   `apt-get -s install paquet`, puis `apt-get -f install`.
 - **Le paquet n'apparaît pas** : le build a peut-être échoué avant l'étape
   d'installation ; consultez `logs/build-*.log`.
-- **Le paquet recommandé revient** : voir la section Recommends ci-dessus.
+- **Un composant manque** : les *Recommends* sont désactivés, ajoutez-le
+  explicitement dans une liste (voir la section Recommends ci-dessus).
 
 Voir aussi [`depannage.md`](depannage.md).

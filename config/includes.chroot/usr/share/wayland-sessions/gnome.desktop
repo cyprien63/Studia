@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=GNOME
+Name[fr]=GNOME
+Comment=Session GNOME Studia (Wayland)
+Comment[fr]=Session GNOME Studia (Wayland)
+Exec=/usr/bin/gnome-session
+TryExec=/usr/bin/gnome-session
+Type=Application
+DesktopNames=GNOME

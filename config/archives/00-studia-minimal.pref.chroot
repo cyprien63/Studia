@@ -1,0 +1,16 @@
+# =============================================================================
+# Studia — exclusion du métapaquet gnome-session pendant le build
+# =============================================================================
+# gnome-session dépend de xdg-desktop-portal-gnome, qui dépend de Nautilus.
+# Studia fournit ses propres définitions de session (includes.chroot) et
+# utilise gnome-session-bin. Cette épingle empêche APT de choisir l'alternative
+# « gnome-session » de la dépendance de gdm3 et garantit qu'aucun gestionnaire
+# de fichiers n'est installé.
+#
+# Le suffixe .chroot limite l'épingle au système de construction : elle n'est
+# pas présente dans l'ISO finale.
+# =============================================================================
+
+Package: gnome-session
+Pin: release *
+Pin-Priority: -1

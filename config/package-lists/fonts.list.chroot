@@ -1,14 +1,14 @@
 # =============================================================================
 # Studia — polices
 # =============================================================================
-# Inter pour l'interface, JetBrains Mono pour le code, Cantarell en secours,
-# Noto Color Emoji pour les emojis et les classiques DejaVu/Liberation.
+# Polices strictement nécessaires à l'interface et au terminal :
+# Cantarell (GNOME), DejaVu (secours), Inter et JetBrains Mono (valeurs dconf),
+# Noto Color Emoji pour les emojis.
 # =============================================================================
 
 fontconfig
 fonts-cantarell
-fonts-dejavu
+fonts-dejavu-core
 fonts-inter
 fonts-jetbrains-mono
-fonts-liberation
 fonts-noto-color-emoji

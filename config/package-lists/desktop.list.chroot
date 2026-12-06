@@ -1,48 +1,60 @@
 # =============================================================================
-# Studia — bureau GNOME
+# Studia — bureau GNOME ultra-minimal
 # =============================================================================
-# Bureau GNOME minimal et propre. gnome-core fournit GNOME Shell, GDM,
-# Nautilus, le Centre de contrôle, GNOME Software, etc.
+# Cette liste ne contient QUE les composants nécessaires au fonctionnement
+# d'une session GNOME : shell, GDM, session, réglages, contrôle, réseau, son,
+# Bluetooth, affichage et portails. Aucune application utilisateur.
+#
+# Les recommandations APT sont désactivées (STUDIA_APT_RECOMMENDS=false) :
+# chaque dépendance utile est donc listée explicitement ci-dessous.
 # =============================================================================
 
-gnome-core
-gdm3
-gnome-session
+# --- Session GNOME -----------------------------------------------------------
+# gnome-session n'est volontairement pas installé : ce métapaquet Debian
+# dépend de xdg-desktop-portal-gnome, qui dépend lui-même de Nautilus. Studia
+# fournit ses propres définitions de session (voir includes.chroot) et utilise
+# le moteur gnome-session-bin.
 gnome-shell
+gdm3
+gnome-session-bin
+gnome-session-common
 gnome-settings-daemon
 gnome-control-center
 gnome-keyring
-nautilus
-
-# --- dconf et caches (requis par le hook 0200) -------------------------------
+libpam-gnome-keyring
+gnome-menus
 dconf-cli
 desktop-file-utils
 gtk-update-icon-cache
 shared-mime-info
+at-spi2-core
+iso-codes
+libnss-myhostname
 
-# --- Applications GNOME complémentaires -------------------------------------
-gnome-tour
-gnome-tweaks
-gnome-shell-extension-manager
-gnome-shell-extension-appindicator
-gnome-shell-extension-user-theme
+# --- Affichage ---------------------------------------------------------------
+# Wayland est la session par défaut ; Xorg reste disponible en secours.
+xwayland
+xserver-xorg
+x11-xkb-utils
+x11-xserver-utils
 
-# --- Paquets logiciels -------------------------------------------------------
-flatpak
-gnome-software-plugin-flatpak
-
-# --- Audio / Bluetooth -------------------------------------------------------
-pipewire
-pipewire-pulse
+# --- Son ---------------------------------------------------------------------
+# pipewire-audio tire pipewire, pipewire-pulse, pipewire-alsa, wireplumber et
+# le support Bluetooth SPA.
+pipewire-audio
 wireplumber
-gstreamer1.0-pipewire
-libspa-0.2-bluetooth
-bluez
-gnome-bluetooth-sendto
-power-profiles-daemon
+libcanberra-pulse
 
-# --- Impression --------------------------------------------------------------
-cups
-printer-driver-cups-pdf
-system-config-printer
-avahi-daemon
+# --- Bluetooth ---------------------------------------------------------------
+# bluez et la bibliothèque Bluetooth de GNOME Control Center suffisent pour
+# appairer les périphériques. L'application de transfert de fichiers
+# « gnome-bluetooth-sendto » reste volontairement absente.
+bluez
+
+# --- Énergie et portails -----------------------------------------------------
+power-profiles-daemon
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+
+# --- Entrées / méthodes de saisie -------------------------------------------
+ibus

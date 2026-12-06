@@ -1,5 +1,14 @@
+# =============================================================================
 # Studia — réglages APT par défaut
-APT::Install-Recommends "true";
+# =============================================================================
+# Les recommandations sont désactivées pour conserver une image réellement
+# minimale (aucune application préinstallée en dehors de GNOME Terminal).
+# live-build reçoit la même valeur via --apt-recommends false ; ce fichier
+# garantit le comportement pour les commandes APT exécutées dans le chroot et
+# dans la session live.
+# =============================================================================
+
+APT::Install-Recommends "false";
 APT::Install-Suggests "false";
 Acquire::Retries "3";
 Acquire::Languages "none";

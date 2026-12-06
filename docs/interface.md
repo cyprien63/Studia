@@ -18,7 +18,7 @@ Principes :
 Fichier principal :
 
 ```text
-config/includes.chroot/etc/dconf/db/local.d/00-studia
+config/includes.chroot/etc/dconf/db/local.d/00-studia-defaults
 ```
 
 Après modification :
@@ -48,7 +48,7 @@ gsettings reset org.gnome.desktop.interface color-scheme
 Pour reproduire le comportement du build dans une session de test :
 
 ```sh
-sudo cp /chemin/00-studia /etc/dconf/db/local.d/
+sudo cp /chemin/00-studia-defaults /etc/dconf/db/local.d/
 sudo dconf update
 dconf read /org/gnome/desktop/interface/color-scheme
 ```
@@ -125,8 +125,8 @@ ls /usr/share/themes
 icon-theme='Papirus-Dark'
 ```
 
-Icônes installées par Studia : `Papirus`, `Papirus-Dark`, `Papirus-Light`,
-`Adwaita`, `Yaru`. Vérifiez :
+Icônes installées par Studia : `Papirus`, `Papirus-Dark`, `Papirus-Light`
+et `Adwaita`. Vérifiez :
 
 ```sh
 ls /usr/share/icons
@@ -145,8 +145,9 @@ Pour un curseur supplémentaire, installez le paquet ou copiez le thème dans
 ### Thème GNOME Shell
 
 Le thème de la coquille (barre supérieure, menu) n'est pas couvert par
-`gtk-theme`. Il faut l'extension `user-theme`, installée par Studia
-(`gnome-shell-extension-user-theme`).
+`gtk-theme`. Studia n'installe **aucune extension Shell** par défaut
+(`enabled-extensions=@as []`). Pour utiliser un thème Shell, ajoutez d'abord
+`gnome-shell-extension-user-theme` à `config/package-lists/desktop.list.chroot`.
 
 1. Copiez le thème dans
    `config/includes.chroot/usr/share/themes/MonTheme/gnome-shell/`.
@@ -172,18 +173,17 @@ toujours dans QEMU et gardez une entrée de secours.
 
 ### GTK4 / libadwaita
 
-Les applications modernes (Nautilus, GNOME Text Editor, GNOME Software…)
-utilisent libadwaita : elles suivent `color-scheme` et `accent-color`, et
-ignorent largement `gtk-theme`. Un thème GTK3 personnalisé n'aura donc pas
-d'effet global. Pour aller plus loin, utilisez un thème compatible libadwaita
-ou l'extension `Gradience` (non fournie par défaut).
+Les applications modernes (GNOME Paramètres, etc.) utilisent libadwaita :
+elles suivent `color-scheme` et `accent-color`, et ignorent largement
+`gtk-theme`. Un thème GTK3 personnalisé n'aura donc pas d'effet global. Pour
+aller plus loin, utilisez un thème compatible libadwaita ou l'extension
+`Gradience` (non fournie par défaut).
 
 ---
 
 ## 4. Polices
 
-Studia installe Inter, JetBrains Mono, Cantarell, DejaVu, Liberation et Noto
-Color Emoji.
+Studia installe Inter, JetBrains Mono, Cantarell, DejaVu et Noto Color Emoji.
 
 ```text
 [org/gnome/desktop/interface]
@@ -310,11 +310,11 @@ show-weekdate=true
 ## 7. Applications favorites du tableau de bord
 
 Les identifiants sont les noms de fichiers `.desktop` de
-`/usr/share/applications/`. Studia utilise :
+`/usr/share/applications/`. Studia n'épingle que GNOME Terminal :
 
 ```text
 [org/gnome/shell]
-favorite-apps=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'libreoffice-writer.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop']
+favorite-apps=['org.gnome.Terminal.desktop']
 ```
 
 Trouver l'identifiant d'une application :
@@ -328,26 +328,25 @@ Tester immédiatement :
 
 ```sh
 gsettings set org.gnome.shell favorite-apps \
-  "['firefox-esr.desktop', 'org.gnome.Nautilus.desktop']"
+  "['org.gnome.Terminal.desktop']"
 ```
 
 ---
 
 ## 8. Extensions GNOME Shell
 
-Studia installe :
-
-- `gnome-shell-extension-appindicator` — icônes de barre d'état (UUID
-  `ubuntu-appindicators@ubuntu.com`) ;
-- `gnome-shell-extension-user-theme` — thèmes GNOME Shell (UUID
-  `user-theme@gnome-shell-extensions.gcampax.github.com`) ;
-- `gnome-shell-extension-manager` — interface graphique de gestion.
-
-Activer une extension par défaut :
+Studia n'installe **aucune extension** et désactive explicitement la liste :
 
 ```text
 [org/gnome/shell]
-enabled-extensions=['ubuntu-appindicators@ubuntu.com', 'user-theme@gnome-shell-extensions.gcampax.github.com']
+enabled-extensions=@as []
+```
+
+Pour en ajouter une, installez son paquet Debian puis déclarez son UUID :
+
+```text
+[org/gnome/shell]
+enabled-extensions=['caffeine@patapon.info']
 ```
 
 Trouver l'UUID d'une extension installée :
@@ -494,7 +493,6 @@ night-light-temperature=uint32 3700
 | Fond d'écran | `config/includes.chroot/usr/share/backgrounds/studia/studia-wallpaper.svg` |
 | Écran d'amorçage | `config/bootloaders/splash.svg` |
 | Logo GDM | référencé dans `/etc/gdm3/greeter.dconf-defaults` |
-| Entrée `studia-info` | `config/includes.chroot/usr/share/applications/studia-info.desktop` |
 
 Si vous renommez le logo, mettez à jour :
 
@@ -508,10 +506,10 @@ Formats acceptés : SVG recommandé pour les icônes, PNG/SVG/JPEG pour le fond.
 
 ## 12. Checklist interface
 
-- [ ] Les valeurs sont dans `local.d/00-studia` (pas dans un script de login).
+- [ ] Les valeurs sont dans `local.d/00-studia-defaults` (pas dans un script de login).
 - [ ] `./compile.sh --clean` a été relancé.
 - [ ] Les thèmes et polices référencés existent réellement dans l'image.
-- [ ] L'extension Shell est compatible avec GNOME 48.
+- [ ] Si vous ajoutez une extension Shell, elle est compatible avec GNOME 48.
 - [ ] La session GNOME démarre en Wayland **et** en Xorg si possible.
 - [ ] L'écran de connexion affiche le bon logo et le bon fond.
 - [ ] Les favoris pointent vers des fichiers `.desktop` existants.

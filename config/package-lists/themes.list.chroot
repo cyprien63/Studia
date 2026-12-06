@@ -1,13 +1,9 @@
 # =============================================================================
 # Studia — thèmes et icônes
 # =============================================================================
-# Adwaita reste le thème par défaut (sombre). Papirus fournit les icônes et
-# Yaru/Arc sont disponibles comme alternatives documentées.
+# Adwaita fournit le thème GTK/GNOME par défaut et les icônes de base.
+# Papirus fournit les icônes colorées utilisées par les valeurs dconf.
 # =============================================================================
 
 adwaita-icon-theme
 papirus-icon-theme
-arc-theme
-yaru-theme-gtk
-yaru-theme-icon
-yaru-theme-gnome-shell

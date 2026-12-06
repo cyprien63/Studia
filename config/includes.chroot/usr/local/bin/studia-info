@@ -3,7 +3,8 @@
 # studia-info — résumé de la session Studia
 # =============================================================================
 # Affiche les informations essentielles de la distribution et de la machine.
-# Utilisable en terminal ou depuis le menu des applications (studia-info).
+# Studia n'installe aucune application graphique en dehors de GNOME Terminal :
+# cet outil s'utilise donc uniquement en ligne de commande (studia-info).
 # =============================================================================
 
 set -u

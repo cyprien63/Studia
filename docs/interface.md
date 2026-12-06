@@ -145,8 +145,8 @@ Pour un curseur supplémentaire, installez le paquet ou copiez le thème dans
 ### Thème GNOME Shell
 
 Le thème de la coquille (barre supérieure, menu) n'est pas couvert par
-`gtk-theme`. Studia n'installe **aucune extension Shell** par défaut
-(`enabled-extensions=@as []`). Pour utiliser un thème Shell, ajoutez d'abord
+`gtk-theme`. Studia active Dash-to-Dock, mais n'installe pas d'extension de
+thème Shell. Pour utiliser un thème Shell, ajoutez aussi
 `gnome-shell-extension-user-theme` à `config/package-lists/desktop.list.chroot`.
 
 1. Copiez le thème dans
@@ -278,6 +278,19 @@ sudo /usr/share/gdm/generate-config
 sudo systemctl restart gdm3
 ```
 
+### Écran de démarrage Plymouth
+
+Le splash Plymouth est distinct du fond d'écran, de GDM et des menus
+Syslinux/GRUB. Le thème Studia est dans
+`config/includes.chroot/usr/share/plymouth/themes/studia/`. Le hook
+`0100-studia-basics` convertit le logo SVG en PNG, sélectionne le thème et
+reconstruit l'initramfs avec `plymouth-set-default-theme studia --rebuild-initrd`.
+Après une modification du thème, relancez un build propre :
+
+```sh
+./compile.sh --clean
+```
+
 ---
 
 ## 6. Disposition des fenêtres et barre supérieure
@@ -310,7 +323,8 @@ show-weekdate=true
 ## 7. Applications favorites du tableau de bord
 
 Les identifiants sont les noms de fichiers `.desktop` de
-`/usr/share/applications/`. Studia n'épingle que GNOME Terminal :
+`/usr/share/applications/`. Studia n'épingle que GNOME Terminal. Dash-to-Dock
+affiche ce favori dans un dock toujours visible en bas de l'écran.
 
 ```text
 [org/gnome/shell]
@@ -335,18 +349,29 @@ gsettings set org.gnome.shell favorite-apps \
 
 ## 8. Extensions GNOME Shell
 
-Studia n'installe **aucune extension** et désactive explicitement la liste :
+Studia installe le paquet Debian `gnome-shell-extension-dashtodock` et active
+uniquement Dash-to-Dock :
 
 ```text
 [org/gnome/shell]
-enabled-extensions=@as []
+enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+
+[org/gnome/shell/extensions/dash-to-dock]
+dock-position='BOTTOM'
+dock-fixed=true
+autohide=false
+intellihide=false
+dash-max-icon-size=40
+custom-background-color=true
+background-color='#141428'
 ```
 
-Pour en ajouter une, installez son paquet Debian puis déclarez son UUID :
+Pour ajouter une extension, installez son paquet Debian et conservez l'UUID du
+dock dans la liste :
 
 ```text
 [org/gnome/shell]
-enabled-extensions=['caffeine@patapon.info']
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'caffeine@patapon.info']
 ```
 
 Trouver l'UUID d'une extension installée :

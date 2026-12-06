@@ -50,4 +50,14 @@ gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
 update-mime-database /usr/share/mime >/dev/null 2>&1 || true
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 
+echo "[studia] Splash Plymouth"
+PLYMOUTH_THEME_DIR="/usr/share/plymouth/themes/studia"
+mkdir -p "$PLYMOUTH_THEME_DIR"
+rsvg-convert \
+  --width=256 \
+  --height=256 \
+  --output="$PLYMOUTH_THEME_DIR/studia-logo.png" \
+  /usr/share/icons/hicolor/scalable/apps/studia-logo.svg
+plymouth-set-default-theme studia --rebuild-initrd
+
 echo "[studia] Configuration de base terminée"

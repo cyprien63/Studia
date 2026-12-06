@@ -15,6 +15,7 @@
 # fournit ses propres définitions de session (voir includes.chroot) et utilise
 # le moteur gnome-session-bin.
 gnome-shell
+gnome-shell-extension-dashtodock
 gdm3
 gnome-session-bin
 gnome-session-common

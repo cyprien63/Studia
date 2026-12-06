@@ -18,6 +18,7 @@ Studia est une distribution Linux **live**, basée sur **Debian trixie** et
 **ultra-minimale** :
 
 - une seule application utilisateur préinstallée : **GNOME Terminal** ;
+- un dock Dash-to-Dock fixe en bas, avec Terminal comme seul favori ;
 - GNOME Paramètres et les outils d'administration restent présents en tant que
   composants système ;
 - aucun navigateur, aucune suite bureautique, aucun lecteur multimédia, aucune
@@ -74,7 +75,7 @@ Le dépôt ne fournit **pas d'installateur graphique**. Studia est conçue pour
 Studia/
 ├── AGENT.md                         # ce guide
 ├── README.md                        # documentation principale
-├── VERSION                          # version courante (0.1.0)
+├── VERSION                          # version courante (0.2.0)
 ├── LICENSE                          # licence MIT
 ├── .editorconfig                    # style d'édition
 ├── .gitignore                       # artefacts et fichiers temporaires
@@ -112,7 +113,7 @@ Studia/
     │
     ├── hooks/
     │   └── live/
-    │       ├── 0100-studia-basics.hook.chroot    # locales, services, caches
+    │       ├── 0100-studia-basics.hook.chroot    # services, caches, Plymouth
     │       ├── 0200-studia-dconf.hook.chroot     # compilation dconf
     │       └── 0300-studia-cleanup.hook.chroot   # nettoyage final
     │
@@ -143,6 +144,7 @@ Studia/
     │           ├── gnome-session/sessions/gnome.session
     │           ├── icons/hicolor/scalable/apps/studia-logo.svg
     │           ├── pixmaps/studia-logo.svg
+    │           ├── plymouth/themes/studia/
     │           ├── wayland-sessions/gnome.desktop
     │           └── xsessions/gnome-xorg.desktop
     │
@@ -219,7 +221,7 @@ Chaque ligne non vide est un paquet Debian. Les commentaires commencent par
 | Liste | Contenu |
 | --- | --- |
 | `base.list.chroot` | Noyau, locales, console, Plymouth, sudo, outils système, réseau, stockage, diagnostic, firmwares. |
-| `desktop.list.chroot` | GNOME Shell, GDM, session GNOME, réglages, contrôle, clés, portails, PipeWire, Bluetooth, Xorg/Wayland, IBus. |
+| `desktop.list.chroot` | GNOME Shell, Dash-to-Dock, GDM, session GNOME, réglages, contrôle, clés, portails, PipeWire, Bluetooth, Xorg/Wayland, IBus. |
 | `apps.list.chroot` | `gnome-terminal` uniquement. |
 | `fonts.list.chroot` | `fontconfig`, Cantarell, DejaVu, Inter, JetBrains Mono, Noto Color Emoji. |
 | `themes.list.chroot` | `adwaita-icon-theme`, `papirus-icon-theme`. |
@@ -231,7 +233,7 @@ squashfs. Ils doivent être exécutables et idempotents autant que possible.
 
 | Hook | Actions |
 | --- | --- |
-| `0100-studia-basics.hook.chroot` | Active `fr_FR.UTF-8` et `en_US.UTF-8`, règle Europe/Paris, hostname, permissions sudoers, active NetworkManager/Bluetooth/power-profiles-daemon/GDM, désactive les mises à jour APT automatiques, reconstruit les caches polices/icônes/MIME/desktop. |
+| `0100-studia-basics.hook.chroot` | Active les locales et services, configure Plymouth Studia, reconstruit l'initramfs et les caches système. |
 | `0200-studia-dconf.hook.chroot` | Écrit `/etc/dconf/profile/user`, force les permissions, exécute `dconf update`, vérifie la base compilée. |
 | `0300-studia-cleanup.hook.chroot` | Nettoie APT, `/tmp`, journaux, `machine-id`, clés SSH, baux DHCP, historiques shell. |
 
@@ -243,7 +245,7 @@ Copié tel quel dans le système live après l'installation des paquets.
 | --- | --- |
 | `etc/apt/apt.conf.d/99studia` | Désactive Recommends/Suggests, `Acquire::Retries "3"`, pas de traduction APT. |
 | `etc/dconf/profile/user` | `user-db:user` + `system-db:local`. |
-| `etc/dconf/db/local.d/00-studia-defaults` | Valeurs GNOME par défaut : thème sombre, Adwaita/Papirus, Inter/JetBrains Mono, fond d'écran, clavier fr, favoris, extensions désactivées. |
+| `etc/dconf/db/local.d/00-studia-defaults` | Valeurs GNOME : thème sombre, fond, clavier fr, favori Terminal, Dash-to-Dock fixe et palette Studia. |
 | `etc/default/keyboard` | Clavier `fr`, modèle `pc105`. |
 | `etc/default/locale` | `LANG=fr_FR.UTF-8`, `LANGUAGE=fr_FR:fr`. |
 | `etc/gdm3/daemon.conf` | Connexion automatique de `studia`, `InitialSetupEnable=false`. |
@@ -262,6 +264,7 @@ Copié tel quel dans le système live après l'installation des paquets.
 | `usr/share/backgrounds/studia/studia-wallpaper.svg` | Fond d'écran Studia. |
 | `usr/share/icons/hicolor/scalable/apps/studia-logo.svg` | Logo principal. |
 | `usr/share/pixmaps/studia-logo.svg` | Copie du logo. |
+| `usr/share/plymouth/themes/studia/` | Splash Plymouth animé avec logo Studia et fond bleu-violet. |
 
 ### `config/includes.binary/`
 
@@ -588,8 +591,9 @@ supprimer sans raison.
 - Compilation : hook `0200-studia-dconf.hook.chroot` → `dconf update`.
 - Les valeurs sont des **défauts** : une valeur modifiée par l'utilisateur
   gagne.
-- `enabled-extensions=@as []` est la syntaxe typée correcte pour une liste
-  vide. `[]` seul fait échouer `dconf compile`.
+- La seule extension activée est
+  `dash-to-dock@micxgx.gmail.com`, fournie par
+  `gnome-shell-extension-dashtodock`.
 - Les favoris pointent uniquement vers `org.gnome.Terminal.desktop`.
 
 ### GDM et session live
@@ -722,9 +726,9 @@ gsettings reset org.gnome.desktop.interface color-scheme
 - Icônes : `icon-theme`, fourni par `papirus-icon-theme`.
 - Polices : `font-name`, `document-font-name`, `monospace-font-name`,
   `titlebar-font` ; paquets dans `fonts.list.chroot`.
-- Thème GNOME Shell : Studia n'installe **aucune extension**. Pour utiliser
-  `user-theme`, ajouter `gnome-shell-extension-user-theme` à
-  `desktop.list.chroot`, puis déclarer l'UUID dans `enabled-extensions`.
+- Extension GNOME Shell : seule Dash-to-Dock est installée et activée. Pour
+  ajouter une autre extension, installer son paquet et ajouter son UUID à
+  `enabled-extensions`.
 - Les applications libadwaita suivent `color-scheme` et `accent-color`, pas
   `gtk-theme`.
 
@@ -744,7 +748,7 @@ Les URI du fond sont référencées dans `00-studia-defaults` et
 ```text
 [org/gnome/shell]
 favorite-apps=['org.gnome.Terminal.desktop']
-enabled-extensions=@as []
+enabled-extensions=['dash-to-dock@micxgx.gmail.com']
 ```
 
 Ne pas remettre d'anciennes entrées (`firefox-esr.desktop`,
@@ -861,7 +865,8 @@ dconf compile "$tmp/greeter.db" "$tmp/greeter.d"
 rm -rf "$tmp"
 ```
 
-Vérifier aussi que `enabled-extensions=@as []` est bien typé.
+Vérifier que l'UUID Dash-to-Dock est activé et que les réglages utilisent les
+clés définies dans son schéma installé.
 
 ### 13.3 Fichiers de session
 

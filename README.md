@@ -10,7 +10,7 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 | Élément | Valeur |
 | --- | --- |
 | Nom | Studia |
-| Version | voir [`VERSION`](VERSION) (actuellement `0.1.0`) |
+| Version | voir [`VERSION`](VERSION) (actuellement `0.2.0`) |
 | Base | Debian `trixie` |
 | Architecture | `amd64` |
 | Bureau | GNOME 48 ultra-minimal (thème sombre, Papirus, Inter, JetBrains Mono) |
@@ -52,12 +52,13 @@ Studia fournit :
   session, les réglages et les services essentiels, sans application
   utilisateur superflue ;
 - une seule application utilisateur préinstallée : GNOME Terminal ;
+- un dock GNOME toujours visible en bas, avec Terminal comme seul favori ;
 - la prise en charge du français (langue, clavier, polices) ;
 - PipeWire, Bluetooth, gestion de l'énergie et portails XDG ;
 - les firmwares Wi-Fi/GPU les plus courants (dépôt `non-free-firmware`) ;
 - des valeurs par défaut GNOME appliquées via `dconf` système ;
 - un outil `studia-info` utilisable dans le terminal ;
-- un fond d'écran et un logo Studia ;
+- un fond d'écran, un splash Plymouth et un écran GDM aux couleurs Studia ;
 - des scripts de compilation et de test QEMU documentés.
 
 ---
@@ -116,6 +117,7 @@ Studia/
 │   │           ├── gnome-session/sessions/gnome.session
 │   │           ├── icons/hicolor/scalable/apps/studia-logo.svg
 │   │           ├── pixmaps/studia-logo.svg
+│   │           ├── plymouth/themes/studia/
 │   │           ├── wayland-sessions/gnome.desktop
 │   │           └── xsessions/gnome-xorg.desktop
 │   │
@@ -205,13 +207,13 @@ sudo usermod -aG kvm "$USER"
 À la fin du build :
 
 ```
-dist/studia-0.1.0-amd64.iso
-dist/studia-0.1.0-amd64.iso.sha256
-dist/studia-0.1.0-amd64.contents
-dist/studia-0.1.0-amd64.packages
-dist/studia-0.1.0-amd64.files
-dist/studia-0.1.0-amd64.size
-dist/studia-latest.iso -> studia-0.1.0-amd64.iso
+dist/studia-0.2.0-amd64.iso
+dist/studia-0.2.0-amd64.iso.sha256
+dist/studia-0.2.0-amd64.contents
+dist/studia-0.2.0-amd64.packages
+dist/studia-0.2.0-amd64.files
+dist/studia-0.2.0-amd64.size
+dist/studia-latest.iso -> studia-0.2.0-amd64.iso
 logs/build-YYYYMMDD-HHMMSS.log
 ```
 
@@ -219,13 +221,13 @@ Vérifier l'empreinte :
 
 ```sh
 cd dist
-sha256sum -c studia-0.1.0-amd64.iso.sha256
+sha256sum -c studia-0.2.0-amd64.iso.sha256
 ```
 
 Écrire sur une clé USB (remplacer `/dev/sdX` par le bon périphérique) :
 
 ```sh
-sudo dd if=dist/studia-0.1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=dist/studia-0.2.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 ---
@@ -382,7 +384,7 @@ utilisez toujours `./compile.sh --clean` (ou `--purge` en cas de doute).
 ./run.sh --ram 6144 --cpus 4 --gl         # machine plus confortable
 ./run.sh --snapshot --disk test.qcow2     # test jetable avec disque
 ./run.sh --headless -- -serial file:serial.log
-./run.sh dist/studia-0.1.0-amd64.iso      # ISO explicite
+./run.sh dist/studia-0.2.0-amd64.iso      # ISO explicite
 ```
 
 Pour quitter QEMU : `Ctrl+C` dans le terminal, ou fermer la fenêtre.
@@ -443,7 +445,7 @@ BIOS, avec KVM :
 qemu-system-x86_64 \
   -enable-kvm -machine q35,accel=kvm -cpu host \
   -m 4096 -smp 4 \
-  -cdrom dist/studia-0.1.0-amd64.iso \
+  -cdrom dist/studia-0.2.0-amd64.iso \
   -boot d
 ```
 
@@ -456,7 +458,7 @@ qemu-system-x86_64 \
   -m 4096 -smp 4 \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,file=/tmp/studia-vars.fd \
-  -cdrom dist/studia-0.1.0-amd64.iso \
+  -cdrom dist/studia-0.2.0-amd64.iso \
   -boot d
 ```
 
@@ -515,7 +517,7 @@ Copié à la racine de l'ISO (le fichier `README.txt` visible sur la clé).
 Hooks exécutés dans le chroot, après les paquets et avant le squashfs :
 
 1. `0100-studia-basics` : locales, fuseau horaire, hostname, sudoers, services,
-   caches de polices/icônes/MIME ;
+   caches et thème Plymouth Studia avec reconstruction de l'initramfs ;
 2. `0200-studia-dconf` : compilation de la base `dconf` système ;
 3. `0300-studia-cleanup` : nettoyage APT, journaux, `machine-id`, clés SSH.
 
@@ -529,6 +531,10 @@ dossier et [`docs/logiciels.md`](docs/logiciels.md).
 ### `config/bootloaders/splash.svg`
 
 Image affichée par les menus d'amorçage Syslinux/GRUB.
+
+Le splash de la session de démarrage est distinct : il est défini dans
+`config/includes.chroot/usr/share/plymouth/themes/studia/` et activé par le
+hook `0100-studia-basics`.
 
 ### `templates/`
 
@@ -569,10 +575,14 @@ et ajustez éventuellement les URI dans
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
 ```
 
+Dash-to-Dock (`gnome-shell-extension-dashtodock`) est l'unique extension Shell
+préinstallée. Ses réglages dconf la fixent en bas de l'écran, sans masquage
+automatique. Terminal reste l'unique favori.
+
 ### Changer la version
 
 ```sh
-echo "0.2.0" > VERSION
+echo "0.3.0" > VERSION
 ./compile.sh --clean
 ```
 

@@ -495,7 +495,7 @@ autre chose, le build a échoué avant l'étape binaire.
 ### Écriture USB
 
 ```sh
-sudo dd if=dist/studia-0.1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=dist/studia-0.2.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 sync
 ```
 
@@ -759,7 +759,7 @@ pour voir les messages. Testez le mode failsafe.
 ```sh
 # Monter l'ISO
 sudo mkdir -p /mnt/studia-iso
-sudo mount -o loop dist/studia-0.1.0-amd64.iso /mnt/studia-iso
+sudo mount -o loop dist/studia-0.2.0-amd64.iso /mnt/studia-iso
 ls -la /mnt/studia-iso
 cat /mnt/studia-iso/README.txt
 sudo umount /mnt/studia-iso

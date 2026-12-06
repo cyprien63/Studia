@@ -61,6 +61,10 @@ Le dépôt ne fournit **pas d'installateur graphique**. Studia est conçue pour
     dépôt. Les clés publiques APT vont dans `config/archives/`.
 12. **Rester cohérent avec le style** : UTF-8, fins de ligne LF, espaces de 2
     (voir `.editorconfig`), scripts `set -e`/`set -Eeuo pipefail`.
+13. **Build Windows via Docker** : utiliser `compil.bat`. Le script d'entrée
+    `scripts/docker/entrypoint.sh` copie les sources dans `/build`, normalise
+    CRLF→LF et recopie `dist/` et `logs/` ; ne pas supposer que le montage
+    Windows supporte les liens symboliques ou des permissions Unix fiables.
 
 ---
 
@@ -74,11 +78,15 @@ Studia/
 ├── LICENSE                          # licence MIT
 ├── .editorconfig                    # style d'édition
 ├── .gitignore                       # artefacts et fichiers temporaires
+├── compil.bat                       # build via Docker depuis Windows
 ├── compile.sh                       # build complet de l'ISO
 ├── run.sh                           # lancement QEMU
 │
 ├── scripts/
 │   ├── build.conf                   # configuration centrale du build
+│   ├── docker/
+│   │   ├── Dockerfile               # image Debian trixie de build
+│   │   └── entrypoint.sh            # copie sources/artefacts et CRLF→LF
 │   └── lib/
 │       └── common.sh                # logs, couleurs, helpers partagés
 │
@@ -171,6 +179,7 @@ et couverts par `.gitignore` :
 | --- | --- |
 | `README.md` | Documentation principale : aperçu, structure, dépendances, build, QEMU, personnalisation, dépannage. |
 | `VERSION` | Version de Studia, lue par `compile.sh` et `run.sh`. |
+| `compil.bat` | Lanceur Windows : vérifie Docker, construit l'image de build, monte le dépôt et exécute `./compile.sh` avec `%*`. |
 | `compile.sh` | Orchestrateur du build : vérifications, rendu des templates, `lb config`, nettoyage, `lb build`, rangement dans `dist/`. |
 | `run.sh` | Lance la dernière ISO dans QEMU avec KVM/UEFI/BIOS/disque/affichage. |
 | `.gitignore` | Exclut les artefacts de build et fichiers temporaires. |
@@ -184,6 +193,8 @@ et couverts par `.gitignore` :
 | --- | --- |
 | `build.conf` | Valeurs par défaut de tout le build, surchargeables par environnement ou options CLI. |
 | `lib/common.sh` | `log`, `warn`, `die`, `success`, `is_true`, `need_cmd`, `find_latest_iso`, couleurs. |
+| `docker/Dockerfile` | Image `debian:trixie-slim` avec `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, chargeurs et outils ISO. |
+| `docker/entrypoint.sh` | Point d'entrée du conteneur : copie le dépôt dans `/build`, normalise CRLF→LF, exécute `compile.sh`, recopie `dist/` et `logs/`. |
 
 ### `templates/`
 
@@ -299,9 +310,11 @@ Copié tel quel dans le système live après l'installation des paquets.
 8. **Calcul de `SOURCE_DATE_EPOCH`** : variable explicite, environnement,
    dernier commit Git, puis date de `VERSION`.
 9. **Rendu des templates** d'identité.
-10. **Suppression de la configuration générée** par un précédent `lb config`.
-11. **`lb config`** avec les options déterministes.
-12. **Nettoyage** selon `--clean` (défaut), `--purge` ou `--incremental`.
+10. **Nettoyage** selon `--clean` (défaut), `--purge` ou `--incremental`.
+    Il précède `lb config`, car `lb clean` invalide l'étape de configuration
+    suivie par live-build.
+11. **Suppression de la configuration générée** par un précédent `lb config`.
+12. **`lb config`** avec les options déterministes.
 13. **`lb build`** (ou arrêt après configuration avec `--configure-only`).
 14. **Rangement** de l'ISO et des sidecars dans `dist/`, calcul SHA-256, lien
     `studia-latest.iso`, restitution des droits à l'utilisateur appelant.
@@ -370,6 +383,26 @@ logs/build-YYYYMMDD-HHMMSS.log
 
 L'ISO temporaire produite à la racine est `studia-amd64.hybrid.iso` (ou
 `studia-amd64.iso` selon la version de live-build), puis déplacée dans `dist/`.
+
+### Variante Windows / Docker
+
+`compil.bat` ne réimplémente pas le pipeline : il vérifie Docker Desktop
+(daemon et mode conteneurs Linux), construit l'image `studia-builder:trixie`
+déclarée dans `scripts/docker/Dockerfile`, monte le dépôt sur `/workspace`
+avec `-w /workspace`, puis exécute `./compile.sh` avec `%*`.
+
+`scripts/docker/entrypoint.sh` :
+
+1. copie les sources dans `/build`, sur le système de fichiers du conteneur,
+   en excluant `.git`, `dist/`, `logs/`, les caches et les artefacts ;
+2. convertit les fichiers texte de CRLF en LF et restaure les bits exécutables
+   des scripts et hooks ;
+3. exécute `compile.sh` puis recopie `dist/` et `logs/` vers `/workspace`.
+
+Cette copie évite la lenteur des montages Windows, les scripts Bash en CRLF et
+l'absence fréquente de liens symboliques. Le lien `dist/studia-latest.iso` peut
+donc manquer sur l'hôte Windows. `compil.bat` calcule aussi `SOURCE_DATE_EPOCH`
+depuis Git sur l'hôte, car `.git` n'est pas copié dans le conteneur.
 
 ---
 
@@ -442,6 +475,30 @@ Options principales :
 Le script vérifie aussi la présence de `sudo` et s'élève en root. Il rend les
 artefacts de `dist/` et `logs/` à l'utilisateur appelant via `SUDO_UID` /
 `SUDO_GID`.
+
+### `compil.bat`
+
+Lanceur Windows équivalent à `./compile.sh` :
+
+- exige `docker` dans le `PATH`, un daemon joignable et le mode conteneurs
+  Linux ; sinon il affiche une erreur explicite ;
+- construit l'image `studia-builder:trixie` depuis
+  `scripts/docker/Dockerfile` (cache Docker réutilisé) ;
+- monte le dépôt sur `/workspace` avec `-w /workspace` et transmet les
+  arguments `%*` à `./compile.sh` ;
+- transmet les variables `STUDIA_*` définies sur l'hôte, sauf
+  `STUDIA_OUTPUT_DIR` et `STUDIA_LOG_DIR`, qui restent dans `dist/` et `logs/`
+  de la copie de build avant d'être recopiés sur l'hôte ;
+- calcule `SOURCE_DATE_EPOCH` depuis Git sur l'hôte si nécessaire ;
+- laisse `scripts/docker/entrypoint.sh` copier les sources dans `/build`,
+  normaliser les fins de ligne, exécuter le build et recopier les artefacts.
+- monte le volume Docker `studia-build-trixie` sur `/build` afin que
+  `--incremental` et `--configure-only` puissent conserver l'état entre les
+  lancements, sans créer de fichiers temporaires dans le dépôt.
+
+Le conteneur tourne en root et avec `--privileged`, car live-build monte des
+systèmes de fichiers virtuels dans son chroot. Le lien `studia-latest.iso` peut
+ne pas être copié sur Windows : l'ISO versionnée reste la référence.
 
 ### `run.sh`
 
@@ -761,6 +818,7 @@ Ne pas remettre d'anciennes entrées (`firefox-esr.desktop`,
 | Erreurs fréquentes, QEMU, session | `docs/depannage.md` |
 | Sélection de session, GDM, GNOME minimal | `README.md`, `docs/logiciels.md`, `docs/depannage.md` |
 | Identité visuelle, README embarqué | `README.md`, `config/includes.chroot/usr/share/doc/studia/README.md` |
+| Lanceur Windows, Docker, fins de ligne | `README.md`, `AGENT.md`, `docs/depannage.md` |
 | Structure du dépôt | `README.md`, `AGENT.md` |
 
 Règles de cohérence :
@@ -783,9 +841,13 @@ Règles de cohérence :
 bash -n compile.sh
 bash -n run.sh
 bash -n scripts/lib/common.sh
+bash -n scripts/docker/entrypoint.sh
 bash -n config/includes.chroot/usr/local/bin/studia-info
 for h in config/hooks/live/*.hook.chroot; do sh -n "$h"; done
 ```
+
+`compil.bat` est un script `cmd.exe` : il n'est pas couvert par `bash -n`.
+Le tester sous Windows avec `compil.bat --print-config` ou `compil.bat --help`.
 
 ### 13.2 dconf
 
@@ -854,6 +916,12 @@ Les premiers doivent être présents ; les seconds doivent être absents.
 ./run.sh
 ```
 
+Depuis Windows, avec Docker Desktop :
+
+```bat
+compil.bat --clean
+```
+
 Pour un test UEFI explicite :
 
 ```sh
@@ -872,6 +940,7 @@ Une modification est terminée si :
 
 - [ ] les fichiers concernés sont cohérents avec l'architecture ci-dessus ;
 - [ ] les scripts passent `bash -n` / `sh -n` ;
+- [ ] le cas échéant, `compil.bat` et l'image Docker ont été testés sous Windows ;
 - [ ] les fichiers dconf compilent ;
 - [ ] `lb config` retourne 0 ;
 - [ ] les paquets ajoutés/retirés sont justifiés et documentés ;
@@ -954,7 +1023,8 @@ incrémental. Utiliser `./compile.sh --clean` ou `--purge`.
 
 ## 15. Conventions de code et de style
 
-- Encodage UTF-8, fins de ligne LF, newline final.
+- Encodage UTF-8, fins de ligne LF, newline final. Les scripts Windows
+  `*.bat`/`*.cmd` sont en UTF-8 sans BOM et en CRLF (voir `.editorconfig`).
 - Indentation de 2 espaces (voir `.editorconfig`).
 - Shell : `#!/usr/bin/env bash` pour les scripts utilisateur, `#!/bin/sh` pour
   les hooks chroot ; `set -Eeuo pipefail` pour les scripts bash complexes.
@@ -1014,6 +1084,12 @@ incrémental. Utiliser `./compile.sh --clean` ou `--purge`.
 ./compile.sh --print-config
 STUDIA_SUITE=bookworm ./compile.sh --clean
 
+# Build Windows via Docker
+compil.bat
+compil.bat --clean
+compil.bat --purge --verbose
+compil.bat --print-config
+
 # Test
 ./run.sh
 ./run.sh --uefi
@@ -1051,3 +1127,5 @@ sudo apt update
 8. **Valider syntaxe + dconf + `lb config` avant de conclure.**
 9. **Ne pas committer les artefacts.**
 10. **En cas de doute, lire `README.md` puis `docs/`.**
+11. **Windows → `compil.bat`** : il vérifie Docker, construit l'image et
+    délègue le pipeline à `compile.sh`.

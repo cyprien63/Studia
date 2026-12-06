@@ -11,6 +11,13 @@ indent_size = 2
 [*.sh]
 indent_size = 2
 
+# Les scripts Windows (cmd.exe) doivent rester en CRLF.
+[*.bat]
+end_of_line = crlf
+
+[*.cmd]
+end_of_line = crlf
+
 [*.md]
 trim_trailing_whitespace = false
 

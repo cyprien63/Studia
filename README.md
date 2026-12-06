@@ -31,6 +31,7 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 - [Structure du dépôt](#structure-du-dépôt)
 - [Dépendances](#dépendances)
 - [Démarrage rapide](#démarrage-rapide)
+- [Compiler depuis Windows avec Docker](#compiler-depuis-windows-avec-docker)
 - [Le script `compile.sh`](#le-script-compilesh)
 - [Le script `run.sh`](#le-script-runsh)
 - [Construire et tester à la main](#construire-et-tester-à-la-main)
@@ -65,6 +66,7 @@ Studia fournit :
 
 ```
 Studia/
+├── compil.bat                     # compilation via Docker depuis Windows
 ├── compile.sh                     # compilation complète de l'ISO
 ├── run.sh                         # lancement de l'ISO dans QEMU
 ├── VERSION                        # version de la distribution
@@ -74,7 +76,10 @@ Studia/
 │
 ├── scripts/
 │   ├── build.conf                 # configuration centrale du build
-│   └── lib/common.sh              # fonctions partagées (logs, ISO récente…)
+│   ├── lib/common.sh              # fonctions partagées (logs, ISO récente…)
+│   └── docker/
+│       ├── Dockerfile             # image Debian trixie de build
+│       └── entrypoint.sh          # copie des sources et des artefacts
 │
 ├── templates/                     # fichiers rendus par compile.sh
 │   ├── os-release.in
@@ -143,6 +148,10 @@ recréés par `compile.sh`.
 ## Dépendances
 
 Le build doit être lancé sur une machine Debian ou Ubuntu récente, en `amd64`.
+
+> Depuis Windows, utilisez [`compil.bat`](#compiler-depuis-windows-avec-docker) :
+> Docker fournit l'environnement Debian et les dépendances sans installation
+> locale.
 
 ### Paquets Debian / Ubuntu
 
@@ -221,6 +230,64 @@ sudo dd if=dist/studia-0.1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=s
 
 ---
 
+## Compiler depuis Windows avec Docker
+
+`compil.bat` lance le même build que `./compile.sh` depuis Windows, sans
+installer `live-build` ni les outils Debian sur l'hôte.
+
+### Prérequis
+
+- Windows 10 ou 11 en 64 bits ;
+- Docker Desktop démarré et configuré en mode **conteneurs Linux** ;
+- environ 20 Gio libres pour l'image Docker, le cache et les artefacts ;
+- Git pour Windows (facultatif, utilisé pour `SOURCE_DATE_EPOCH` et `git status`).
+
+### Utilisation
+
+```bat
+compil.bat
+compil.bat --clean
+compil.bat --purge --verbose
+compil.bat --print-config
+```
+
+Toutes les options de [`compile.sh`](#le-script-compilesh) sont acceptées et
+transmises telles quelles. Les variables `STUDIA_*` définies dans le terminal
+sont également transmises au conteneur, sauf `STUDIA_OUTPUT_DIR` et
+`STUDIA_LOG_DIR` : les sorties restent dans `dist/` et `logs/` du dépôt.
+
+### Fonctionnement
+
+1. Vérification de `docker`, du daemon et du mode conteneurs Linux. Un message
+   explicite s'affiche si Docker Desktop est absent ou arrêté.
+2. Construction, ou réutilisation du cache, de l'image
+   `studia-builder:trixie` à partir de `scripts/docker/Dockerfile`.
+3. Montage du dépôt sur `/workspace` (`-w /workspace`) puis exécution de
+   `./compile.sh` avec les arguments reçus.
+4. Copie de `dist/` et `logs/` dans le dépôt Windows.
+
+Le build s'exécute dans une copie placée sur le système de fichiers Linux du
+conteneur. Cela évite les ralentissements des montages Windows, normalise les
+fins de ligne CRLF en LF et contourne l'absence de liens symboliques fiables
+sur certains partages. Le lien `dist/studia-latest.iso` peut donc manquer sous
+Windows : utilisez l'ISO versionnée (`dist/studia-<version>-amd64.iso`).
+
+Un volume Docker nommé `studia-build-trixie` conserve l'état de `live-build`
+entre les lancements, sans écrire les fichiers temporaires dans le dépôt.
+`--clean`, `--purge` et `--incremental` conservent ainsi leur rôle habituel.
+Après `compil.bat --configure-only`, lancez `compil.bat --incremental` pour
+continuer la compilation.
+
+La première exécution télécharge l'image Debian et installe les paquets de
+build ; les suivantes réutilisent le cache Docker. Pour forcer une
+reconstruction complète de l'image :
+
+```bat
+docker build --no-cache -f scripts\docker\Dockerfile -t studia-builder:trixie scripts\docker
+```
+
+---
+
 ## Le script `compile.sh`
 
 `compile.sh` enchaîne :
@@ -228,11 +295,14 @@ sudo dd if=dist/studia-0.1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=s
 1. la vérification des commandes et de l'espace disque ;
 2. le calcul d'un horodatage reproductible (`SOURCE_DATE_EPOCH`) ;
 3. le rendu de `os-release`, `lsb-release`, `issue` et `studia-version` ;
-4. la suppression des fichiers générés par un précédent `lb config` ;
-5. un `lb config` déterministe (voir `scripts/build.conf`) ;
-6. le nettoyage des étapes précédentes ;
+4. le nettoyage des étapes précédentes (`--clean`, `--purge` ou `--incremental`) ;
+5. la suppression des fichiers générés par un précédent `lb config` ;
+6. un `lb config` déterministe (voir `scripts/build.conf`) ;
 7. `lb build` ;
 8. le rangement de l'ISO et de ses métadonnées dans `dist/`, avec SHA-256.
+
+Le nettoyage doit précéder `lb config` : `lb clean` invalide l'étape de
+configuration enregistrée par live-build.
 
 ### Options
 
@@ -547,6 +617,7 @@ Les causes les plus fréquentes :
 | Symptôme | Piste |
 | --- | --- |
 | `Root privileges needed` | Lancez `./compile.sh`, il élève les droits. |
+| Docker Desktop arrêté | Démarrez-le en mode conteneurs Linux ; `compil.bat` affiche la cause. |
 | Paquet introuvable | Vérifiez la suite, le miroir et `non-free-firmware`. |
 | Build bloqué au téléchargement | Réseau/proxy, miroir, cache APT. |
 | Plus d'espace disque | `./compile.sh --purge`, libérez ≥ 20 Gio. |

@@ -351,6 +351,25 @@ render_template "$ROOT/templates/issue.in"          "$ROOT/config/includes.chroo
 render_template "$ROOT/templates/studia-version.in" "$ROOT/config/includes.chroot/etc/studia-version"
 
 # -----------------------------------------------------------------------------
+# Nettoyage des étapes précédentes
+# -----------------------------------------------------------------------------
+# lb clean invalide aussi l'étape « config » : le nettoyage doit donc précéder
+# lb config, sinon lb build refuse ensuite de commencer les étapes suivantes.
+case "$CLEAN_MODE" in
+  purge)
+    log "Nettoyage complet (cache APT inclus)…"
+    lb clean --purge
+    ;;
+  all)
+    log "Nettoyage du chroot, du binaire et des étapes (cache APT conservé)…"
+    lb clean --all
+    ;;
+  none)
+    warn "Build incrémental demandé : les changements de paquets/includes peuvent être ignorés."
+    ;;
+esac
+
+# -----------------------------------------------------------------------------
 # Reconfiguration déterministe de live-build
 # -----------------------------------------------------------------------------
 log "Nettoyage des anciens fichiers de configuration générés…"
@@ -369,23 +388,6 @@ fi
 
 log "Configuration de live-build…"
 lb config "${LB_CONFIG_ARGS[@]}"
-
-# -----------------------------------------------------------------------------
-# Nettoyage des étapes précédentes
-# -----------------------------------------------------------------------------
-case "$CLEAN_MODE" in
-  purge)
-    log "Nettoyage complet (cache APT inclus)…"
-    lb clean --purge
-    ;;
-  all)
-    log "Nettoyage du chroot, du binaire et des étapes (cache APT conservé)…"
-    lb clean --all
-    ;;
-  none)
-    warn "Build incrémental demandé : les changements de paquets/includes peuvent être ignorés."
-    ;;
-esac
 
 if [ "$CONFIGURE_ONLY" -eq 1 ]; then
   success "Configuration prête (build non lancé)."

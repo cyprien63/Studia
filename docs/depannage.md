@@ -60,6 +60,9 @@ sudo apt install live-build debootstrap xorriso squashfs-tools \
   qemu-system-x86 qemu-utils ovmf
 ```
 
+Sous Windows, ces outils sont fournis par l'image construite par `compil.bat` :
+inutile de les installer localement.
+
 ### Option inconnue de `lb config`
 
 ```text
@@ -108,6 +111,32 @@ cat config/binary
 cat config/chroot
 cat config/common
 ```
+
+### Docker Desktop sous Windows
+
+`compil.bat` vérifie Docker avant de compiler. Messages fréquents :
+
+| Message | Cause et solution |
+| --- | --- |
+| `Docker est introuvable dans le PATH` | Installez Docker Desktop, rouvrez le terminal, vérifiez `where docker`. |
+| `le daemon ne répond pas` | Démarrez Docker Desktop et attendez le statut `Engine running`. |
+| `pas en mode conteneurs Linux` | Menu Docker Desktop, puis `Switch to Linux containers`. |
+| Code 125 au lancement | Partage de fichiers : autorisez le lecteur du dépôt dans Docker Desktop, Settings, Resources, File sharing. |
+| Build très lent | Évitez OneDrive et les partages réseau ; le premier build télécharge l'image, les suivants utilisent le cache. |
+| `ln: failed to create symbolic link` | Ne lancez pas `./compile.sh` directement dans le montage Windows ; `compil.bat` construit dans `/build` puis recopie `dist/`. |
+| Scripts Bash en CRLF | `compil.bat` normalise les copies CRLF→LF ; évitez de builder directement sur le montage. |
+
+Pour inspecter ou reconstruire l'image :
+
+```bat
+docker image inspect studia-builder:trixie
+docker run --rm studia-builder:trixie lb --version
+docker build --no-cache -f scripts\docker\Dockerfile -t studia-builder:trixie scripts\docker
+```
+
+Les journaux restent dans `logs/` : ils sont recopiés depuis le conteneur même
+si le build échoue. Le lien `dist/studia-latest.iso` peut manquer sous Windows ;
+utilisez l'ISO versionnée.
 
 ---
 
@@ -845,6 +874,10 @@ Ne joignez jamais de clé privée, de mot de passe ou de données personnelles.
 ./compile.sh --configure-only
 ./compile.sh --print-config
 sudo lb build
+
+# Build Windows via Docker
+compil.bat --clean
+compil.bat --purge --verbose
 
 # Nettoyage
 sudo lb clean --all

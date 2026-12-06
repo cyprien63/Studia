@@ -10,10 +10,10 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 | Élément | Valeur |
 | --- | --- |
 | Nom | Studia |
-| Version | voir [`VERSION`](VERSION) (actuellement `0.2.0`) |
+| Version | voir [`VERSION`](VERSION) (actuellement `0.3.0`) |
 | Base | Debian `trixie` |
 | Architecture | `amd64` |
-| Bureau | GNOME 48 ultra-minimal (thème sombre, Papirus, Inter, JetBrains Mono) |
+| Bureau | GNOME 48, thème sombre Studia avec dock et icônes de bureau |
 | Session live | utilisateur `studia`, connexion automatique, `sudo` sans mot de passe |
 | Langue / clavier | `fr_FR.UTF-8` / français (`fr`) |
 | Fuseau horaire | `Europe/Paris` |
@@ -49,10 +49,12 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 Studia fournit :
 
 - un bureau GNOME 48 volontairement ultra-minimal : GNOME Shell, GDM, la
-  session, les réglages et les services essentiels, sans application
-  utilisateur superflue ;
-- une seule application utilisateur préinstallée : GNOME Terminal ;
-- un dock GNOME toujours visible en bas, avec Terminal comme seul favori ;
+  session, les réglages et les services essentiels ;
+- GNOME Terminal comme seul favori, avec Nautilus installé uniquement comme
+  dépendance de Desktop Icons NG pour gérer les icônes du bureau ;
+- une barre centrée en bas, qui se masque quand une fenêtre la recouvre ou
+  passe en plein écran ;
+- des icônes de bureau sélectionnables et déplaçables à la souris ;
 - la prise en charge du français (langue, clavier, polices) ;
 - PipeWire, Bluetooth, gestion de l'énergie et portails XDG ;
 - les firmwares Wi-Fi/GPU les plus courants (dépôt `non-free-firmware`) ;
@@ -131,7 +133,7 @@ Studia/
 │   │
 │   ├── bootloaders/splash.svg     # écran d'amorçage
 │   └── archives/
-│       ├── 00-studia-minimal.pref.chroot  # exclut gnome-session/Nautilus
+│       ├── 00-studia-minimal.pref.chroot  # exclut le métapaquet gnome-session
 │       └── README.md              # dépôts APT supplémentaires
 │
 └── docs/
@@ -207,13 +209,13 @@ sudo usermod -aG kvm "$USER"
 À la fin du build :
 
 ```
-dist/studia-0.2.0-amd64.iso
-dist/studia-0.2.0-amd64.iso.sha256
-dist/studia-0.2.0-amd64.contents
-dist/studia-0.2.0-amd64.packages
-dist/studia-0.2.0-amd64.files
-dist/studia-0.2.0-amd64.size
-dist/studia-latest.iso -> studia-0.2.0-amd64.iso
+dist/studia-0.3.0-amd64.iso
+dist/studia-0.3.0-amd64.iso.sha256
+dist/studia-0.3.0-amd64.contents
+dist/studia-0.3.0-amd64.packages
+dist/studia-0.3.0-amd64.files
+dist/studia-0.3.0-amd64.size
+dist/studia-latest.iso -> studia-0.3.0-amd64.iso
 logs/build-YYYYMMDD-HHMMSS.log
 ```
 
@@ -221,13 +223,13 @@ Vérifier l'empreinte :
 
 ```sh
 cd dist
-sha256sum -c studia-0.2.0-amd64.iso.sha256
+sha256sum -c studia-0.3.0-amd64.iso.sha256
 ```
 
 Écrire sur une clé USB (remplacer `/dev/sdX` par le bon périphérique) :
 
 ```sh
-sudo dd if=dist/studia-0.2.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=dist/studia-0.3.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 ---
@@ -384,7 +386,7 @@ utilisez toujours `./compile.sh --clean` (ou `--purge` en cas de doute).
 ./run.sh --ram 6144 --cpus 4 --gl         # machine plus confortable
 ./run.sh --snapshot --disk test.qcow2     # test jetable avec disque
 ./run.sh --headless -- -serial file:serial.log
-./run.sh dist/studia-0.2.0-amd64.iso      # ISO explicite
+./run.sh dist/studia-0.3.0-amd64.iso      # ISO explicite
 ```
 
 Pour quitter QEMU : `Ctrl+C` dans le terminal, ou fermer la fenêtre.
@@ -445,7 +447,7 @@ BIOS, avec KVM :
 qemu-system-x86_64 \
   -enable-kvm -machine q35,accel=kvm -cpu host \
   -m 4096 -smp 4 \
-  -cdrom dist/studia-0.2.0-amd64.iso \
+  -cdrom dist/studia-0.3.0-amd64.iso \
   -boot d
 ```
 
@@ -458,7 +460,7 @@ qemu-system-x86_64 \
   -m 4096 -smp 4 \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,file=/tmp/studia-vars.fd \
-  -cdrom dist/studia-0.2.0-amd64.iso \
+  -cdrom dist/studia-0.3.0-amd64.iso \
   -boot d
 ```
 
@@ -494,9 +496,11 @@ séparées par thème :
 
 Les recommandations APT sont désactivées (`STUDIA_APT_RECOMMENDS=false`) :
 chaque composant indispensable est donc listé explicitement. Le fichier
-`config/archives/00-studia-minimal.pref.chroot` exclut en plus le métapaquet
-`gnome-session`, qui tirerait `xdg-desktop-portal-gnome` puis Nautilus. Studia
-fournit ses propres définitions de session et utilise `gnome-session-bin`.
+`config/archives/00-studia-minimal.pref.chroot` exclut le métapaquet
+`gnome-session` et ses composants GNOME supplémentaires. Desktop Icons NG
+installe Nautilus comme dépendance nécessaire aux icônes et aux opérations sur
+le bureau. Studia fournit ses propres définitions de session et utilise
+`gnome-session-bin`.
 
 ### `config/includes.chroot/`
 
@@ -575,14 +579,16 @@ et ajustez éventuellement les URI dans
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
 ```
 
-Dash-to-Dock (`gnome-shell-extension-dashtodock`) est l'unique extension Shell
-préinstallée. Ses réglages dconf la fixent en bas de l'écran, sans masquage
-automatique. Terminal reste l'unique favori.
+Dash-to-Dock et Desktop Icons NG (`gnome-shell-extension-desktop-icons-ng`)
+sont activés par défaut. Le dock forme une barre centrée en bas et se masque
+quand une fenêtre la recouvre ou passe en plein écran. DING permet de déposer
+des fichiers et raccourcis sur le bureau, puis de sélectionner plusieurs
+icônes en faisant glisser la souris sur une zone vide.
 
 ### Changer la version
 
 ```sh
-echo "0.3.0" > VERSION
+echo "0.4.0" > VERSION
 ./compile.sh --clean
 ```
 

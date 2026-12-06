@@ -98,8 +98,9 @@ Supprimez la ligne de la liste concernée, puis reconstruisez :
 
 Studia construit avec `APT::Install-Recommends "false"` (valeur
 `STUDIA_APT_RECOMMENDS=false`). C'est volontaire : sans cela, les métapaquets
-GNOME réintroduiraient Firefox, Nautilus, GNOME Software et de nombreuses
-applications. **Conséquence : tout composant dont vous avez besoin doit être
+GNOME réintroduiraient Firefox, GNOME Software et de nombreuses applications.
+Desktop Icons NG dépend explicitement de Nautilus pour les opérations sur le
+bureau. **Conséquence : tout composant dont vous avez besoin doit être
 listé explicitement** dans l'une des listes de paquets.
 
 Pour réactiver les recommandations (déconseillé pour l'image minimale) :
@@ -147,15 +148,17 @@ Plus simplement, consultez `dist/studia-*-amd64.packages` après le build.
 Studia n'installe volontairement **ni `gnome` ni `gnome-core` ni
 `gnome-session`** :
 
-- `gnome` et `gnome-core` dépendent de nombreuses applications (Nautilus,
-  GNOME Software, visionneuses, etc.) et recommandent Firefox, GNOME Tour,
+- `gnome` et `gnome-core` dépendent de nombreuses applications (GNOME Software,
+  visionneuses, etc.) et recommandent Firefox, GNOME Tour,
   `locales-all`, `network-manager`, etc. ;
 - `gnome-session` dépend de `xdg-desktop-portal-gnome`, qui dépend lui-même de
-  `nautilus` : l'installer réintroduit un gestionnaire de fichiers.
+  `nautilus` : l'installer réintroduit le portail GNOME et ses dépendances.
 
 Studia installe donc `gnome-shell`, `gdm3`, `gnome-settings-daemon`,
-`gnome-control-center` et `gnome-session-bin`, puis fournit ses propres
-définitions de session dans `config/includes.chroot/usr/share/` :
+`gnome-control-center`, `gnome-session-bin`, Dash-to-Dock et Desktop Icons NG.
+Cette dernière installe Nautilus comme dépendance nécessaire aux icônes de
+bureau, sans installer le métapaquet `gnome-session`. Studia fournit ses
+propres définitions de session dans `config/includes.chroot/usr/share/` :
 
 - `gnome-session/sessions/gnome.session` ;
 - `wayland-sessions/gnome.desktop` ;
@@ -340,8 +343,11 @@ grep -v '^#' dist/studia-*-amd64.packages | sort > /tmp/installed.txt
 # Vérifier que GNOME Terminal est présent
 grep -x "gnome-terminal" /tmp/installed.txt
 
-# Vérifier qu'aucune application superflue n'a été tirée
-grep -x "nautilus" /tmp/installed.txt && echo "Nautilus présent !" || true
+# Nautilus est requis par Desktop Icons NG
+grep -x "gnome-shell-extension-desktop-icons-ng" /tmp/installed.txt
+grep -x "nautilus" /tmp/installed.txt
+
+# Vérifier qu'aucune autre application superflue n'a été tirée
 grep -x "firefox-esr" /tmp/installed.txt && echo "Firefox présent !" || true
 grep -x "libreoffice-writer" /tmp/installed.txt && echo "LibreOffice présent !" || true
 

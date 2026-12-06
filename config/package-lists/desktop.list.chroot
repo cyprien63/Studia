@@ -1,9 +1,9 @@
 # =============================================================================
 # Studia — bureau GNOME ultra-minimal
 # =============================================================================
-# Cette liste ne contient QUE les composants nécessaires au fonctionnement
-# d'une session GNOME : shell, GDM, session, réglages, contrôle, réseau, son,
-# Bluetooth, affichage et portails. Aucune application utilisateur.
+# Cette liste contient les composants nécessaires à la session GNOME et ses
+# extensions d'interface. Desktop Icons NG installe Nautilus comme dépendance
+# pour gérer les icônes et opérations sur le bureau.
 #
 # Les recommandations APT sont désactivées (STUDIA_APT_RECOMMENDS=false) :
 # chaque dépendance utile est donc listée explicitement ci-dessous.
@@ -16,6 +16,7 @@
 # le moteur gnome-session-bin.
 gnome-shell
 gnome-shell-extension-dashtodock
+gnome-shell-extension-desktop-icons-ng
 gdm3
 gnome-session-bin
 gnome-session-common

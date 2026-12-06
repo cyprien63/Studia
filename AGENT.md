@@ -17,14 +17,17 @@ Studia est une distribution Linux **live**, basée sur **Debian trixie** et
 **GNOME**, construite avec **live-build**. Elle est volontairement
 **ultra-minimale** :
 
-- une seule application utilisateur préinstallée : **GNOME Terminal** ;
-- un dock Dash-to-Dock fixe en bas, avec Terminal comme seul favori ;
+- **GNOME Terminal** est le seul favori du dock ;
+- Dash-to-Dock affiche une barre centrée en bas, masquée par les fenêtres
+  maximisées ou en plein écran ;
+- Desktop Icons NG permet les raccourcis et la sélection multiple sur le
+  bureau ; Nautilus est présent uniquement comme sa dépendance fonctionnelle ;
 - GNOME Paramètres et les outils d'administration restent présents en tant que
   composants système ;
 - aucun navigateur, aucune suite bureautique, aucun lecteur multimédia, aucune
-  visionneuse, aucun gestionnaire de fichiers, aucun magasin d'applications ;
+  visionneuse ni magasin d'applications ;
 - les *Recommends* APT sont désactivés ;
-- le métapaquet `gnome-session` est exclu du build pour éviter Nautilus ;
+- le métapaquet `gnome-session` est exclu du build ; Nautilus vient de DING ;
 - l'utilisateur live est `studia`, avec connexion automatique et `sudo` sans
   mot de passe ;
 - l'image est une ISO hybride BIOS + UEFI, en français, fuseau Europe/Paris.
@@ -43,8 +46,9 @@ Le dépôt ne fournit **pas d'installateur graphique**. Studia est conçue pour
    tirent Nautilus et de nombreuses applications.
 3. **Toujours lister explicitement les dépendances utiles** : les Recommends et
    Suggests sont désactivés dans `scripts/build.conf` et dans l'image.
-4. **Ne pas ajouter d'application utilisateur** sans demande explicite. La
-   seule application utilisateur attendue est `gnome-terminal`.
+4. **Ne pas ajouter d'application utilisateur** sans demande explicite.
+   `gnome-terminal` reste l'unique favori ; Nautilus est une dépendance
+   approuvée de Desktop Icons NG pour les icônes du bureau.
 5. **Reconstruire proprement** après toute modification de paquets, hooks ou
    includes : `./compile.sh --clean`, ou `--purge` en cas de doute. Un build
    incrémental peut conserver un état incohérent.
@@ -75,7 +79,7 @@ Le dépôt ne fournit **pas d'installateur graphique**. Studia est conçue pour
 Studia/
 ├── AGENT.md                         # ce guide
 ├── README.md                        # documentation principale
-├── VERSION                          # version courante (0.2.0)
+├── VERSION                          # version courante (0.3.0)
 ├── LICENSE                          # licence MIT
 ├── .editorconfig                    # style d'édition
 ├── .gitignore                       # artefacts et fichiers temporaires
@@ -113,7 +117,7 @@ Studia/
     │
     ├── hooks/
     │   └── live/
-    │       ├── 0100-studia-basics.hook.chroot    # services, caches, Plymouth
+    │       ├── 0100-studia-basics.hook.chroot    # services, caches, Plymouth, bureau
     │       ├── 0200-studia-dconf.hook.chroot     # compilation dconf
     │       └── 0300-studia-cleanup.hook.chroot   # nettoyage final
     │
@@ -221,7 +225,7 @@ Chaque ligne non vide est un paquet Debian. Les commentaires commencent par
 | Liste | Contenu |
 | --- | --- |
 | `base.list.chroot` | Noyau, locales, console, Plymouth, sudo, outils système, réseau, stockage, diagnostic, firmwares. |
-| `desktop.list.chroot` | GNOME Shell, Dash-to-Dock, GDM, session GNOME, réglages, contrôle, clés, portails, PipeWire, Bluetooth, Xorg/Wayland, IBus. |
+| `desktop.list.chroot` | GNOME Shell, Dash-to-Dock, Desktop Icons NG, GDM, session GNOME, réglages, contrôle, clés, portails, PipeWire, Bluetooth, Xorg/Wayland, IBus ; DING apporte Nautilus. |
 | `apps.list.chroot` | `gnome-terminal` uniquement. |
 | `fonts.list.chroot` | `fontconfig`, Cantarell, DejaVu, Inter, JetBrains Mono, Noto Color Emoji. |
 | `themes.list.chroot` | `adwaita-icon-theme`, `papirus-icon-theme`. |
@@ -233,7 +237,7 @@ squashfs. Ils doivent être exécutables et idempotents autant que possible.
 
 | Hook | Actions |
 | --- | --- |
-| `0100-studia-basics.hook.chroot` | Active les locales et services, configure Plymouth Studia, reconstruit l'initramfs et les caches système. |
+| `0100-studia-basics.hook.chroot` | Active les locales et services, configure Plymouth, reconstruit l'initramfs, les caches et `/etc/skel/Desktop`. |
 | `0200-studia-dconf.hook.chroot` | Écrit `/etc/dconf/profile/user`, force les permissions, exécute `dconf update`, vérifie la base compilée. |
 | `0300-studia-cleanup.hook.chroot` | Nettoie APT, `/tmp`, journaux, `machine-id`, clés SSH, baux DHCP, historiques shell. |
 
@@ -245,7 +249,7 @@ Copié tel quel dans le système live après l'installation des paquets.
 | --- | --- |
 | `etc/apt/apt.conf.d/99studia` | Désactive Recommends/Suggests, `Acquire::Retries "3"`, pas de traduction APT. |
 | `etc/dconf/profile/user` | `user-db:user` + `system-db:local`. |
-| `etc/dconf/db/local.d/00-studia-defaults` | Valeurs GNOME : thème sombre, fond, clavier fr, favori Terminal, Dash-to-Dock fixe et palette Studia. |
+| `etc/dconf/db/local.d/00-studia-defaults` | Thème sombre, fond, clavier fr, favori Terminal, barre Dash-to-Dock et DING. |
 | `etc/default/keyboard` | Clavier `fr`, modèle `pc105`. |
 | `etc/default/locale` | `LANG=fr_FR.UTF-8`, `LANGUAGE=fr_FR:fr`. |
 | `etc/gdm3/daemon.conf` | Connexion automatique de `studia`, `InitialSetupEnable=false`. |
@@ -264,7 +268,7 @@ Copié tel quel dans le système live après l'installation des paquets.
 | `usr/share/backgrounds/studia/studia-wallpaper.svg` | Fond d'écran Studia. |
 | `usr/share/icons/hicolor/scalable/apps/studia-logo.svg` | Logo principal. |
 | `usr/share/pixmaps/studia-logo.svg` | Copie du logo. |
-| `usr/share/plymouth/themes/studia/` | Splash Plymouth animé avec logo Studia et fond bleu-violet. |
+| `usr/share/plymouth/themes/studia/` | Écrans animés de démarrage et d'arrêt avec indicateur de progression. |
 
 ### `config/includes.binary/`
 
@@ -540,8 +544,9 @@ Options :
 ### Pourquoi `gnome-session` n'est pas installé
 
 Le métapaquet Debian `gnome-session` dépend de `xdg-desktop-portal-gnome`, qui
-dépend lui-même de `nautilus`. L'installer réintroduit un gestionnaire de
-fichiers et des applications non désirées.
+dépend lui-même de `nautilus`, et tire d'autres composants GNOME non désirés.
+Nautilus est maintenant installé séparément uniquement comme dépendance de
+Desktop Icons NG.
 
 Studia installe donc :
 
@@ -591,9 +596,8 @@ supprimer sans raison.
 - Compilation : hook `0200-studia-dconf.hook.chroot` → `dconf update`.
 - Les valeurs sont des **défauts** : une valeur modifiée par l'utilisateur
   gagne.
-- La seule extension activée est
-  `dash-to-dock@micxgx.gmail.com`, fournie par
-  `gnome-shell-extension-dashtodock`.
+- Les extensions activées sont Dash-to-Dock (`dash-to-dock@micxgx.gmail.com`)
+  et Desktop Icons NG (`ding@rastersoft.com`).
 - Les favoris pointent uniquement vers `org.gnome.Terminal.desktop`.
 
 ### GDM et session live
@@ -609,7 +613,7 @@ supprimer sans raison.
 Ne pas les réintroduire sans demande explicite et sans revoir la documentation :
 
 - `gnome`, `gnome-core`, `gnome-session` ;
-- `nautilus`, `xdg-desktop-portal-gnome` ;
+- `xdg-desktop-portal-gnome` ;
 - `firefox-esr`, `chromium`, `libreoffice*` ;
 - `gnome-software`, `flatpak`, `gnome-text-editor`, `gedit` ;
 - `gnome-calculator`, `gnome-maps`, `gnome-weather`, `gnome-clocks`,
@@ -726,8 +730,8 @@ gsettings reset org.gnome.desktop.interface color-scheme
 - Icônes : `icon-theme`, fourni par `papirus-icon-theme`.
 - Polices : `font-name`, `document-font-name`, `monospace-font-name`,
   `titlebar-font` ; paquets dans `fonts.list.chroot`.
-- Extension GNOME Shell : seule Dash-to-Dock est installée et activée. Pour
-  ajouter une autre extension, installer son paquet et ajouter son UUID à
+- Extensions GNOME Shell : Dash-to-Dock et DING sont activées. Pour ajouter
+  une autre extension, installer son paquet et ajouter son UUID à
   `enabled-extensions`.
 - Les applications libadwaita suivent `color-scheme` et `accent-color`, pas
   `gtk-theme`.
@@ -748,12 +752,13 @@ Les URI du fond sont référencées dans `00-studia-defaults` et
 ```text
 [org/gnome/shell]
 favorite-apps=['org.gnome.Terminal.desktop']
-enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'ding@rastersoft.com']
 ```
 
-Ne pas remettre d'anciennes entrées (`firefox-esr.desktop`,
-`org.gnome.Nautilus.desktop`, `libreoffice-writer.desktop`, etc.) : ces fichiers
-`.desktop` n'existent pas dans l'image.
+ne pas ajouter d'anciennes entrées (`firefox-esr.desktop`,
+`libreoffice-writer.desktop`, etc.) : ces fichiers `.desktop` n'existent pas
+dans l'image. Nautilus est installé pour DING, mais n'est pas épinglé comme
+favori.
 
 ---
 
@@ -829,10 +834,10 @@ Règles de cohérence :
 
 - ne pas affirmer qu'une application est installée si elle ne l'est pas ;
 - ne pas documenter `gnome-core` comme installé ;
-- ne pas promettre impression, scan, Flatpak, GNOME Software, Nautilus ou
+- ne pas promettre impression, scan, Flatpak, GNOME Software ou d'autres
   extensions tant qu'ils ne sont pas réellement présents ;
-- parler de « GNOME Terminal comme seule application utilisateur » et préciser
-  que GNOME Paramètres est un composant système ;
+- préciser que Nautilus est une dépendance de Desktop Icons NG et que Terminal
+  est le seul favori du dock ;
 - référencer le bon chemin dconf : `00-studia-defaults` (pas `00-studia`).
 
 ---
@@ -903,16 +908,18 @@ Après un build :
 grep -x "gnome-terminal" dist/studia-*-amd64.packages
 grep -x "gdm3" dist/studia-*-amd64.packages
 grep -x "gnome-session-bin" dist/studia-*-amd64.packages
-
-grep -x "gnome-session" dist/studia-*-amd64.packages
+grep -x "gnome-shell-extension-desktop-icons-ng" dist/studia-*-amd64.packages
 grep -x "nautilus" dist/studia-*-amd64.packages
+
+# Doivent être absents de l'image minimale
+grep -x "gnome-session" dist/studia-*-amd64.packages
 grep -x "firefox-esr" dist/studia-*-amd64.packages
 grep -x "libreoffice-writer" dist/studia-*-amd64.packages
 grep -x "gnome-software" dist/studia-*-amd64.packages
 grep -x "flatpak" dist/studia-*-amd64.packages
 ```
 
-Les premiers doivent être présents ; les seconds doivent être absents.
+Les premiers doivent être présents ; les derniers doivent être absents.
 
 ### 13.6 Build complet et test
 
@@ -1063,14 +1070,15 @@ incrémental. Utiliser `./compile.sh --clean` ou `--purge`.
 ## 17. Limites connues et choix assumés
 
 - Pas d'installateur graphique : l'ISO est live.
-- Pas de Nautilus, pas de GNOME Software, pas de Flatpak.
+- Pas de GNOME Software ni de Flatpak. Nautilus est présent uniquement comme
+  dépendance de Desktop Icons NG.
 - Pas d'impression ni de scan configurés (CUPS absent).
-- Pas d'extensions GNOME installées.
+- Dash-to-Dock et Desktop Icons NG sont les seules extensions GNOME activées.
 - Pas de `gnome-bluetooth-sendto` : l'appairage Bluetooth reste possible via
   GNOME Paramètres, mais pas l'envoi de fichiers Bluetooth.
 - Pas de `xdg-desktop-portal-gnome` : le portail GTK est utilisé.
 - `gnome-control-center` est conservé comme panneau système.
-- `gnome-terminal` est la seule application utilisateur.
+- `gnome-terminal` est le seul favori ; Nautilus soutient les opérations sur le bureau.
 - Les firmwares Wi-Fi/GPU sont inclus, mais le support matériel dépend du
   noyau et du firmware.
 - La reproductibilité est forte mais pas bit-à-bit stricte sans miroir Debian

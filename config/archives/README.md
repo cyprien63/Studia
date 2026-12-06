@@ -1,8 +1,10 @@
 # Dépôts APT supplémentaires
 
 Ce dossier contient l'épingle `00-studia-minimal.pref.chroot`, qui exclut le
-métapaquet `gnome-session` pendant le build (il tirerait Nautilus). Les dépôts
-supplémentaires peuvent être ajoutés ici.
+métapaquet `gnome-session` pendant le build et évite ses composants GNOME
+supplémentaires. Desktop Icons NG installe Nautilus séparément comme
+dépendance nécessaire aux icônes de bureau. Les dépôts supplémentaires peuvent
+être ajoutés ici.
 
 live-build copie chaque fichier de `config/archives/` dans le chroot selon son
 suffixe :

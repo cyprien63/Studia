@@ -495,7 +495,7 @@ autre chose, le build a échoué avant l'étape binaire.
 ### Écriture USB
 
 ```sh
-sudo dd if=dist/studia-0.2.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=dist/studia-0.3.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 sync
 ```
 
@@ -664,7 +664,8 @@ dpkg -l gnome-session-bin
 Désactivez les extensions :
 
 ```sh
-gsettings set org.gnome.shell enabled-extensions "[]"
+gsettings set org.gnome.shell enabled-extensions \
+  "['dash-to-dock@micxgx.gmail.com', 'ding@rastersoft.com']"
 ```
 
 Puis reconnectez-vous. Si le problème persiste, testez une session GNOME
@@ -759,7 +760,7 @@ pour voir les messages. Testez le mode failsafe.
 ```sh
 # Monter l'ISO
 sudo mkdir -p /mnt/studia-iso
-sudo mount -o loop dist/studia-0.2.0-amd64.iso /mnt/studia-iso
+sudo mount -o loop dist/studia-0.3.0-amd64.iso /mnt/studia-iso
 ls -la /mnt/studia-iso
 cat /mnt/studia-iso/README.txt
 sudo umount /mnt/studia-iso
@@ -776,10 +777,11 @@ sudo mount -o loop /mnt/studia-iso/live/filesystem.squashfs /mnt/studia-root
 grep -x "gdm3" dist/studia-*-amd64.packages
 grep -x "gnome-session-bin" dist/studia-*-amd64.packages
 grep -x "gnome-terminal" dist/studia-*-amd64.packages
+grep -x "gnome-shell-extension-desktop-icons-ng" dist/studia-*-amd64.packages
+grep -x "nautilus" dist/studia-*-amd64.packages
 
 # Doivent être absents de l'image minimale
 grep -x "gnome-session" dist/studia-*-amd64.packages
-grep -x "nautilus" dist/studia-*-amd64.packages
 grep -x "firefox-esr" dist/studia-*-amd64.packages
 ```
 

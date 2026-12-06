@@ -283,8 +283,10 @@ sudo systemctl restart gdm3
 Le splash Plymouth est distinct du fond d'écran, de GDM et des menus
 Syslinux/GRUB. Le thème Studia est dans
 `config/includes.chroot/usr/share/plymouth/themes/studia/`. Le hook
-`0100-studia-basics` convertit le logo SVG en PNG, sélectionne le thème et
-reconstruit l'initramfs avec `plymouth-set-default-theme studia --rebuild-initrd`.
+`0100-studia-basics` convertit les SVG en assets PNG, sélectionne le thème et
+reconstruit l'initramfs. Au démarrage, Plymouth anime un anneau et affiche la
+progression fournie par le système. À l'arrêt, il affiche un écran d'arrêt
+Studia avec l'animation continue (l'arrêt ne fournit pas de pourcentage fiable).
 Après une modification du thème, relancez un build propre :
 
 ```sh
@@ -324,7 +326,8 @@ show-weekdate=true
 
 Les identifiants sont les noms de fichiers `.desktop` de
 `/usr/share/applications/`. Studia n'épingle que GNOME Terminal. Dash-to-Dock
-affiche ce favori dans un dock toujours visible en bas de l'écran.
+affiche ce favori dans une barre centrée en bas de l'écran ; la barre se masque
+quand une fenêtre la recouvre ou passe en plein écran.
 
 ```text
 [org/gnome/shell]
@@ -349,29 +352,45 @@ gsettings set org.gnome.shell favorite-apps \
 
 ## 8. Extensions GNOME Shell
 
-Studia installe le paquet Debian `gnome-shell-extension-dashtodock` et active
-uniquement Dash-to-Dock :
+Studia installe Dash-to-Dock et Desktop Icons NG (DING). DING prend Nautilus
+comme dépendance et fournit les icônes du bureau, le glisser-déposer ainsi que
+la sélection multiple par cliquer-glisser sur une zone vide :
 
 ```text
 [org/gnome/shell]
-enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'ding@rastersoft.com']
 
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'
-dock-fixed=true
+dock-fixed=false
 autohide=false
-intellihide=false
-dash-max-icon-size=40
+intellihide=true
+intellihide-mode='ALL_WINDOWS'
+autohide-in-fullscreen=true
+extend-height=true
+always-center-icons=true
+dash-max-icon-size=36
 custom-background-color=true
 background-color='#141428'
+background-opacity=0.88
+transparency-mode='FIXED'
+click-action='minimize-or-previews'
+
+[org/gnome/shell/extensions/ding]
+icon-size='standard'
+show-home=true
+show-trash=true
+show-volumes=true
+show-network-volumes=false
+start-corner='top-left'
 ```
 
-Pour ajouter une extension, installez son paquet Debian et conservez l'UUID du
-dock dans la liste :
+Pour ajouter une extension, installez son paquet Debian et conservez les UUID
+du dock et de DING dans la liste :
 
 ```text
 [org/gnome/shell]
-enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'caffeine@patapon.info']
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'ding@rastersoft.com', 'caffeine@patapon.info']
 ```
 
 Trouver l'UUID d'une extension installée :
@@ -410,7 +429,8 @@ En cas de session cassée, démarrez en mode secours ou désactivez l'extension
 depuis un TTY :
 
 ```sh
-gsettings set org.gnome.shell enabled-extensions "[]"
+gsettings set org.gnome.shell enabled-extensions \
+  "['dash-to-dock@micxgx.gmail.com', 'ding@rastersoft.com']"
 ```
 
 ---

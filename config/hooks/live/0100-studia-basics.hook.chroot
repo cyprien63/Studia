@@ -58,6 +58,24 @@ rsvg-convert \
   --height=256 \
   --output="$PLYMOUTH_THEME_DIR/studia-logo.png" \
   /usr/share/icons/hicolor/scalable/apps/studia-logo.svg
+rsvg-convert \
+  --width=20 \
+  --height=20 \
+  --output="$PLYMOUTH_THEME_DIR/studia-spinner-dot.png" \
+  "$PLYMOUTH_THEME_DIR/studia-spinner-dot.svg"
+rsvg-convert \
+  --width=560 \
+  --height=10 \
+  --output="$PLYMOUTH_THEME_DIR/studia-progress-track.png" \
+  "$PLYMOUTH_THEME_DIR/studia-progress-track.svg"
+rsvg-convert \
+  --width=560 \
+  --height=10 \
+  --output="$PLYMOUTH_THEME_DIR/studia-progress-fill.png" \
+  "$PLYMOUTH_THEME_DIR/studia-progress-fill.svg"
 plymouth-set-default-theme studia --rebuild-initrd
+
+echo "[studia] Préparation du bureau live"
+mkdir -p /etc/skel/Desktop
 
 echo "[studia] Configuration de base terminée"

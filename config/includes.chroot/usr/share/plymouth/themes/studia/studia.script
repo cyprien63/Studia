@@ -3,15 +3,86 @@ Window.SetBackgroundBottomColor(0.027, 0.027, 0.051);
 
 logo.image = Image("studia-logo.png");
 logo.sprite = Sprite(logo.image);
-logo.opacity_angle = 0;
+logo.sprite.SetPosition(
+  Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2,
+  Window.GetY() + Window.GetHeight() / 2 - 190,
+  10
+);
+
+spinner.image = Image("studia-spinner-dot.png");
+spinner.count = 12;
+spinner.radius = 18;
+spinner.frame = 0;
+spinner.sprites = [];
+spinner.center_x = Window.GetX() + Window.GetWidth() / 2;
+spinner.center_y = Window.GetY() + Window.GetHeight() / 2 + 72;
+
+for (i = 0; i < spinner.count; i++)
+{
+  angle = (2 * 3.14159265 * i) / spinner.count;
+  x = spinner.center_x + Math.Cos(angle) * spinner.radius - spinner.image.GetWidth() / 2;
+  y = spinner.center_y + Math.Sin(angle) * spinner.radius - spinner.image.GetHeight() / 2;
+  spinner.sprites[i] = Sprite(spinner.image);
+  spinner.sprites[i].SetPosition(x, y, 20);
+}
+
+if (Plymouth.GetMode() == "shutdown")
+  status.text = "ARRÊT DE STUDIA";
+else
+  status.text = "DÉMARRAGE DE STUDIA";
+
+status.image = Image.Text(status.text, 0.82, 0.86, 1, 1, "Sans 12", "center");
+status.sprite = Sprite(status.image);
+status.sprite.SetPosition(
+  Window.GetX() + Window.GetWidth() / 2 - status.image.GetWidth() / 2,
+  Window.GetY() + Window.GetHeight() / 2 + 112,
+  20
+);
+
+progress.track.image = Image("studia-progress-track.png");
+progress.track.sprite = Sprite(progress.track.image);
+progress.track.x = Window.GetX() + Window.GetWidth() / 2 - progress.track.image.GetWidth() / 2;
+progress.track.y = Window.GetY() + Window.GetHeight() / 2 + 154;
+progress.track.sprite.SetPosition(progress.track.x, progress.track.y, 10);
+
+progress.fill.original = Image("studia-progress-fill.png");
+progress.fill.sprite = Sprite(progress.fill.original.Scale(1, progress.fill.original.GetHeight()));
+progress.fill.sprite.SetPosition(progress.track.x, progress.track.y, 11);
+
+if (Plymouth.GetMode() == "shutdown")
+{
+  progress.track.sprite.SetOpacity(0);
+  progress.fill.sprite.SetOpacity(0);
+}
 
 fun refresh_callback ()
 {
-  logo.opacity_angle += 0.06;
-  opacity = 0.76 + 0.24 * ((Math.Cos(logo.opacity_angle) + 1) / 2);
-  logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
-  logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
-  logo.sprite.SetOpacity(opacity);
+  spinner.frame = (spinner.frame + 1) % spinner.count;
+  for (i = 0; i < spinner.count; i++)
+  {
+    distance = (i - spinner.frame + spinner.count) % spinner.count;
+    spinner.sprites[i].SetOpacity(0.18 + (spinner.count - distance) * 0.82 / spinner.count);
+  }
+}
+
+fun progress_callback (time, value)
+{
+  if (Plymouth.GetMode() == "shutdown")
+    return;
+
+  if (value < 0)
+    value = 0;
+  if (value > 1)
+    value = 1;
+
+  width = Math.Int(progress.fill.original.GetWidth() * value);
+  if (width < 1)
+    width = 1;
+
+  progress.fill.sprite.SetImage(
+    progress.fill.original.Scale(width, progress.fill.original.GetHeight())
+  );
 }
 
 Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetBootProgressFunction(progress_callback);

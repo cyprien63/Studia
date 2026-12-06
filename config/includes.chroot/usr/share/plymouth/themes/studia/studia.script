@@ -13,6 +13,7 @@ spinner.image = Image("studia-spinner-dot.png");
 spinner.count = 12;
 spinner.radius = 18;
 spinner.frame = 0;
+spinner.tick = 0;
 spinner.sprites = [];
 spinner.center_x = Window.GetX() + Window.GetWidth() / 2;
 spinner.center_y = Window.GetY() + Window.GetHeight() / 2 + 72;
@@ -57,6 +58,10 @@ if (Plymouth.GetMode() == "shutdown")
 
 fun refresh_callback ()
 {
+  spinner.tick++;
+  if (spinner.tick % 4 != 0)
+    return;
+
   spinner.frame = (spinner.frame + 1) % spinner.count;
   for (i = 0; i < spinner.count; i++)
   {
@@ -84,5 +89,21 @@ fun progress_callback (time, value)
   );
 }
 
+fun quit_callback ()
+{
+  if (Plymouth.GetMode() != "boot")
+    return;
+
+  progress.fill.sprite.SetImage(progress.fill.original);
+  status.image = Image.Text("DÉMARRAGE TERMINÉ", 0.82, 0.86, 1, 1, "Sans 12", "center");
+  status.sprite.SetImage(status.image);
+  status.sprite.SetPosition(
+    Window.GetX() + Window.GetWidth() / 2 - status.image.GetWidth() / 2,
+    Window.GetY() + Window.GetHeight() / 2 + 112,
+    20
+  );
+}
+
 Plymouth.SetRefreshFunction(refresh_callback);
 Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetQuitFunction(quit_callback);

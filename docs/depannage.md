@@ -495,7 +495,7 @@ autre chose, le build a échoué avant l'étape binaire.
 ### Écriture USB
 
 ```sh
-sudo dd if=dist/studia-0.3.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=dist/studia-0.4.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 sync
 ```
 
@@ -749,7 +749,10 @@ QEMU, l'heure peut dériver si l'hôte est mal réglé.
 ### Plymouth bloqué
 
 Ajoutez `plymouth.enable=0` ou retirez `splash` des paramètres de démarrage
-pour voir les messages. Testez le mode failsafe.
+pour voir les messages. Testez le mode failsafe. Depuis Studia 0.4.0, la barre
+se complète au moment où Plymouth quitte le démarrage ; si le splash reste
+affiché après l'arrivée sur le bureau, vérifiez les journaux du démarrage avec
+`journalctl -b`.
 
 ---
 
@@ -760,7 +763,7 @@ pour voir les messages. Testez le mode failsafe.
 ```sh
 # Monter l'ISO
 sudo mkdir -p /mnt/studia-iso
-sudo mount -o loop dist/studia-0.3.0-amd64.iso /mnt/studia-iso
+sudo mount -o loop dist/studia-0.4.0-amd64.iso /mnt/studia-iso
 ls -la /mnt/studia-iso
 cat /mnt/studia-iso/README.txt
 sudo umount /mnt/studia-iso

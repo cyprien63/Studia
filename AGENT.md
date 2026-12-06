@@ -18,8 +18,8 @@ Studia est une distribution Linux **live**, basée sur **Debian trixie** et
 **ultra-minimale** :
 
 - **GNOME Terminal** est le seul favori du dock ;
-- Dash-to-Dock affiche une barre centrée en bas, masquée par les fenêtres
-  maximisées ou en plein écran ;
+- Dash-to-Dock affiche un dock flottant centré en bas, masqué par les fenêtres
+  maximisées ou en plein écran et révélé au survol du bord inférieur ;
 - Desktop Icons NG permet les raccourcis et la sélection multiple sur le
   bureau ; Nautilus est présent uniquement comme sa dépendance fonctionnelle ;
 - GNOME Paramètres et les outils d'administration restent présents en tant que
@@ -79,7 +79,7 @@ Le dépôt ne fournit **pas d'installateur graphique**. Studia est conçue pour
 Studia/
 ├── AGENT.md                         # ce guide
 ├── README.md                        # documentation principale
-├── VERSION                          # version courante (0.3.0)
+├── VERSION                          # version courante (0.4.0)
 ├── LICENSE                          # licence MIT
 ├── .editorconfig                    # style d'édition
 ├── .gitignore                       # artefacts et fichiers temporaires

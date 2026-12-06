@@ -61,7 +61,7 @@ Exemples :
   ./run.sh
   ./run.sh --uefi --disk
   ./run.sh --ram 6144 --cpus 4 --gl
-  ./run.sh dist/studia-0.3.0-amd64.iso
+  ./run.sh dist/studia-0.4.0-amd64.iso
   ./run.sh --headless -- -serial file:serial.log
 EOF
 }

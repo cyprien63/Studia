@@ -10,7 +10,7 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 | Élément | Valeur |
 | --- | --- |
 | Nom | Studia |
-| Version | voir [`VERSION`](VERSION) (actuellement `0.3.0`) |
+| Version | voir [`VERSION`](VERSION) (actuellement `0.4.0`) |
 | Base | Debian `trixie` |
 | Architecture | `amd64` |
 | Bureau | GNOME 48, thème sombre Studia avec dock et icônes de bureau |
@@ -52,8 +52,8 @@ Studia fournit :
   session, les réglages et les services essentiels ;
 - GNOME Terminal comme seul favori, avec Nautilus installé uniquement comme
   dépendance de Desktop Icons NG pour gérer les icônes du bureau ;
-- une barre centrée en bas, qui se masque quand une fenêtre la recouvre ou
-  passe en plein écran ;
+- un dock flottant centré en bas, qui se masque quand une fenêtre le recouvre
+  ou passe en plein écran et réapparaît au survol du bord inférieur ;
 - des icônes de bureau sélectionnables et déplaçables à la souris ;
 - la prise en charge du français (langue, clavier, polices) ;
 - PipeWire, Bluetooth, gestion de l'énergie et portails XDG ;
@@ -209,13 +209,13 @@ sudo usermod -aG kvm "$USER"
 À la fin du build :
 
 ```
-dist/studia-0.3.0-amd64.iso
-dist/studia-0.3.0-amd64.iso.sha256
-dist/studia-0.3.0-amd64.contents
-dist/studia-0.3.0-amd64.packages
-dist/studia-0.3.0-amd64.files
-dist/studia-0.3.0-amd64.size
-dist/studia-latest.iso -> studia-0.3.0-amd64.iso
+dist/studia-0.4.0-amd64.iso
+dist/studia-0.4.0-amd64.iso.sha256
+dist/studia-0.4.0-amd64.contents
+dist/studia-0.4.0-amd64.packages
+dist/studia-0.4.0-amd64.files
+dist/studia-0.4.0-amd64.size
+dist/studia-latest.iso -> studia-0.4.0-amd64.iso
 logs/build-YYYYMMDD-HHMMSS.log
 ```
 
@@ -223,13 +223,13 @@ Vérifier l'empreinte :
 
 ```sh
 cd dist
-sha256sum -c studia-0.3.0-amd64.iso.sha256
+sha256sum -c studia-0.4.0-amd64.iso.sha256
 ```
 
 Écrire sur une clé USB (remplacer `/dev/sdX` par le bon périphérique) :
 
 ```sh
-sudo dd if=dist/studia-0.3.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=dist/studia-0.4.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 ---
@@ -386,7 +386,7 @@ utilisez toujours `./compile.sh --clean` (ou `--purge` en cas de doute).
 ./run.sh --ram 6144 --cpus 4 --gl         # machine plus confortable
 ./run.sh --snapshot --disk test.qcow2     # test jetable avec disque
 ./run.sh --headless -- -serial file:serial.log
-./run.sh dist/studia-0.3.0-amd64.iso      # ISO explicite
+./run.sh dist/studia-0.4.0-amd64.iso      # ISO explicite
 ```
 
 Pour quitter QEMU : `Ctrl+C` dans le terminal, ou fermer la fenêtre.
@@ -447,7 +447,7 @@ BIOS, avec KVM :
 qemu-system-x86_64 \
   -enable-kvm -machine q35,accel=kvm -cpu host \
   -m 4096 -smp 4 \
-  -cdrom dist/studia-0.3.0-amd64.iso \
+  -cdrom dist/studia-0.4.0-amd64.iso \
   -boot d
 ```
 
@@ -460,7 +460,7 @@ qemu-system-x86_64 \
   -m 4096 -smp 4 \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,file=/tmp/studia-vars.fd \
-  -cdrom dist/studia-0.3.0-amd64.iso \
+  -cdrom dist/studia-0.4.0-amd64.iso \
   -boot d
 ```
 
@@ -580,15 +580,16 @@ gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
 ```
 
 Dash-to-Dock et Desktop Icons NG (`gnome-shell-extension-desktop-icons-ng`)
-sont activés par défaut. Le dock forme une barre centrée en bas et se masque
-quand une fenêtre la recouvre ou passe en plein écran. DING permet de déposer
-des fichiers et raccourcis sur le bureau, puis de sélectionner plusieurs
-icônes en faisant glisser la souris sur une zone vide.
+sont activés par défaut. Le dock est flottant et centré en bas ; il se masque
+quand une fenêtre le recouvre ou passe en plein écran, puis réapparaît au
+survol du bord inférieur. DING permet de déposer des fichiers et raccourcis sur
+le bureau, puis de sélectionner plusieurs icônes en faisant glisser la souris
+sur une zone vide.
 
 ### Changer la version
 
 ```sh
-echo "0.4.0" > VERSION
+echo "0.5.0" > VERSION
 ./compile.sh --clean
 ```
 

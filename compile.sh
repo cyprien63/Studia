@@ -53,8 +53,9 @@ Options :
 Variables d'environnement principales :
   STUDIA_SUITE, STUDIA_ARCH, STUDIA_MIRROR,
   STUDIA_SECURITY_MIRROR, STUDIA_OUTPUT_DIR,
-  STUDIA_CLEAN_MODE, STUDIA_SQUASHFS_COMPRESSION,
-  STUDIA_SQUASHFS_LEVEL, STUDIA_BOOTAPPEND_LIVE,
+  STUDIA_CLEAN_MODE, STUDIA_BUILD_JOBS,
+  STUDIA_SQUASHFS_COMPRESSION, STUDIA_SQUASHFS_LEVEL,
+  STUDIA_BOOTAPPEND_LIVE,
   STUDIA_SOURCE_DATE_EPOCH
 
 Exemples :
@@ -144,6 +145,21 @@ STUDIA_VERSION="${STUDIA_VERSION:-$(tr -d '[:space:]' < "$ROOT/VERSION")}"
 [ -n "$STUDIA_VERSION" ] || die "Le fichier VERSION est vide."
 [ -n "$STUDIA_SUITE" ] || die "STUDIA_SUITE est vide."
 [ -n "$STUDIA_ARCH" ] || die "STUDIA_ARCH est vide."
+
+if [ -z "$STUDIA_BUILD_JOBS" ]; then
+  if command -v nproc >/dev/null 2>&1; then
+    STUDIA_BUILD_JOBS="$(nproc)"
+  elif command -v getconf >/dev/null 2>&1; then
+    STUDIA_BUILD_JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '1')"
+  else
+    STUDIA_BUILD_JOBS=1
+  fi
+fi
+
+case "$STUDIA_BUILD_JOBS" in
+  ''|*[!0-9]*) die "STUDIA_BUILD_JOBS doit être un entier positif." ;;
+esac
+[ "$STUDIA_BUILD_JOBS" -gt 0 ] || die "STUDIA_BUILD_JOBS doit être supérieur à zéro."
 
 case "$CLEAN_MODE" in
   all|purge|none) ;;
@@ -400,6 +416,14 @@ fi
 # Compilation
 # -----------------------------------------------------------------------------
 log "Compilation de l'ISO (20 à 60 minutes selon la machine)…"
+case " ${MKSQUASHFS_OPTIONS:-} " in
+  *" -processors "*) ;;
+  *)
+    MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS:+${MKSQUASHFS_OPTIONS} }-processors ${STUDIA_BUILD_JOBS}"
+    export MKSQUASHFS_OPTIONS
+    ;;
+esac
+log "SquashFS : $STUDIA_SQUASHFS_COMPRESSION niveau $STUDIA_SQUASHFS_LEVEL, $STUDIA_BUILD_JOBS processeurs."
 LB_BUILD_ARGS=()
 if [ "$VERBOSE" -eq 1 ]; then
   LB_BUILD_ARGS+=(--verbose)

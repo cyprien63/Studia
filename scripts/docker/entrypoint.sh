@@ -64,13 +64,37 @@ rsync -a --delete \
   --exclude '/*.sha256' \
   "$SRC_DIR/" "$BUILD_DIR/"
 
+# dist/ est exclu de la copie des sources : purge du volume les artefacts
+# supprimés sur l'hôte, sans recopier les ISO présentes côté Windows.
+if [ -d "$BUILD_DIR/dist" ]; then
+  if [ -d "$SRC_DIR/dist" ]; then
+    rsync -a --delete --existing --ignore-existing "$SRC_DIR/dist/" "$BUILD_DIR/dist/"
+  else
+    rm -rf -- "$BUILD_DIR/dist"
+  fi
+fi
+
 log "Normalisation des fins de ligne (CRLF → LF)…"
 # grep -I ignore les binaires ; sed ne touche que les fichiers texte.
 while IFS= read -r -d '' file; do
   if grep -Iq . "$file"; then
     sed -i 's/\r$//' "$file"
   fi
-done < <(find "$BUILD_DIR" -type f -print0)
+done < <(
+  find "$BUILD_DIR" \
+    -type d \( \
+      -path "$BUILD_DIR/auto" -o \
+      -path "$BUILD_DIR/binary" -o \
+      -path "$BUILD_DIR/cache" -o \
+      -path "$BUILD_DIR/chroot" -o \
+      -path "$BUILD_DIR/dist" -o \
+      -path "$BUILD_DIR/local" -o \
+      -path "$BUILD_DIR/logs" -o \
+      -path "$BUILD_DIR/source" -o \
+      -path "$BUILD_DIR/.build" \
+    \) -prune -o \
+    -type f -print0
+)
 
 # Les bits exécutables ne sont pas toujours conservés par un montage Windows.
 chmod 0755 "$BUILD_DIR/compile.sh" "$BUILD_DIR/run.sh" 2>/dev/null || true

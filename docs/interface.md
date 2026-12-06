@@ -284,8 +284,9 @@ Le splash Plymouth est distinct du fond d'écran, de GDM et des menus
 Syslinux/GRUB. Le thème Studia est dans
 `config/includes.chroot/usr/share/plymouth/themes/studia/`. Le hook
 `0100-studia-basics` convertit les SVG en assets PNG, sélectionne le thème et
-reconstruit l'initramfs. Au démarrage, Plymouth anime un anneau et affiche la
-progression fournie par le système. Lorsque Plymouth quitte le mode démarrage,
+reconstruit l'initramfs. Au démarrage, Plymouth anime en continu l'anneau et
+le logo, et lisse l'affichage de la progression fournie par le système.
+Lorsque Plymouth quitte le mode démarrage,
 le callback de fin complète la barre et affiche « DÉMARRAGE TERMINÉ » avant de
 laisser place à la session. À l'arrêt, il affiche un écran d'arrêt Studia avec
 l'animation continue (l'arrêt ne fournit pas de pourcentage fiable).
@@ -328,7 +329,8 @@ show-weekdate=true
 
 Les identifiants sont les noms de fichiers `.desktop` de
 `/usr/share/applications/`. Studia n'épingle que GNOME Terminal. Dash-to-Dock
-affiche ce favori dans un dock flottant centré en bas de l'écran ; il se masque
+affiche ce favori dans un dock flottant centré en bas de l'écran ; son
+apparition et son masquage sont animés sur 0,45 seconde. Il se masque
 quand une fenêtre le recouvre ou passe en plein écran, et se révèle au survol du
 bord inférieur sans exiger de pousser la souris contre le bord.
 
@@ -372,9 +374,9 @@ intellihide-mode='ALL_WINDOWS'
 autohide-in-fullscreen=true
 extend-height=false
 require-pressure-to-show=false
-show-delay=0.12
-hide-delay=0.20
-animation-time=0.28
+show-delay=0.08
+hide-delay=0.35
+animation-time=0.45
 dash-max-icon-size=36
 custom-background-color=true
 background-color='#141428'

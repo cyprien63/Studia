@@ -10,7 +10,7 @@ BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
 | Élément | Valeur |
 | --- | --- |
 | Nom | Studia |
-| Version | voir [`VERSION`](VERSION) (actuellement `0.4.0`) |
+| Version | voir [`VERSION`](VERSION) (actuellement `0.5.0`) |
 | Base | Debian `trixie` |
 | Architecture | `amd64` |
 | Bureau | GNOME 48, thème sombre Studia avec dock et icônes de bureau |
@@ -209,13 +209,13 @@ sudo usermod -aG kvm "$USER"
 À la fin du build :
 
 ```
-dist/studia-0.4.0-amd64.iso
-dist/studia-0.4.0-amd64.iso.sha256
-dist/studia-0.4.0-amd64.contents
-dist/studia-0.4.0-amd64.packages
-dist/studia-0.4.0-amd64.files
-dist/studia-0.4.0-amd64.size
-dist/studia-latest.iso -> studia-0.4.0-amd64.iso
+dist/studia-0.5.0-amd64.iso
+dist/studia-0.5.0-amd64.iso.sha256
+dist/studia-0.5.0-amd64.contents
+dist/studia-0.5.0-amd64.packages
+dist/studia-0.5.0-amd64.files
+dist/studia-0.5.0-amd64.size
+dist/studia-latest.iso -> studia-0.5.0-amd64.iso
 logs/build-YYYYMMDD-HHMMSS.log
 ```
 
@@ -223,13 +223,13 @@ Vérifier l'empreinte :
 
 ```sh
 cd dist
-sha256sum -c studia-0.4.0-amd64.iso.sha256
+sha256sum -c studia-0.5.0-amd64.iso.sha256
 ```
 
 Écrire sur une clé USB (remplacer `/dev/sdX` par le bon périphérique) :
 
 ```sh
-sudo dd if=dist/studia-0.4.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=dist/studia-0.5.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
 
 ---
@@ -276,8 +276,31 @@ fins de ligne CRLF en LF et contourne l'absence de liens symboliques fiables
 sur certains partages. Le lien `dist/studia-latest.iso` peut donc manquer sous
 Windows : utilisez l'ISO versionnée (`dist/studia-<version>-amd64.iso`).
 
+SquashFS utilise automatiquement les processeurs disponibles dans Linux ou
+dans la machine virtuelle Docker Desktop. Le niveau zstd par défaut est 10
+pour accélérer la compression ; un niveau plus élevé réduit la taille de l'ISO
+mais rallonge le build. Pour ajuster les deux paramètres :
+
+```sh
+STUDIA_BUILD_JOBS=8 STUDIA_SQUASHFS_LEVEL=10 ./compile.sh --clean
+```
+
+Sous PowerShell, les mêmes variables sont transmises à Docker :
+
+```powershell
+$env:STUDIA_BUILD_JOBS = "8"
+$env:STUDIA_SQUASHFS_LEVEL = "10"
+.\compil.bat --clean
+```
+
+`STUDIA_BUILD_JOBS` vide (valeur par défaut) détecte les processeurs visibles
+par le build. Sous Windows, Docker Desktop ne peut utiliser que les CPU qui lui
+sont alloués dans ses paramètres de ressources.
+
 Un volume Docker nommé `studia-build-trixie` conserve l'état de `live-build`
 entre les lancements, sans écrire les fichiers temporaires dans le dépôt.
+Les artefacts supprimés de `dist/` sont aussi purgés du volume avant l'exécution,
+pour éviter qu'une ancienne ISO soit restaurée sur l'hôte.
 `--clean`, `--purge` et `--incremental` conservent ainsi leur rôle habituel.
 Après `compil.bat --configure-only`, lancez `compil.bat --incremental` pour
 continuer la compilation.
@@ -330,7 +353,7 @@ Toutes les valeurs de `scripts/build.conf` peuvent être surchargées par une
 variable d'environnement :
 
 ```sh
-STUDIA_SQUASHFS_LEVEL=15 ./compile.sh --clean
+STUDIA_BUILD_JOBS=8 STUDIA_SQUASHFS_LEVEL=10 ./compile.sh --clean
 STUDIA_SUITE=bookworm ./compile.sh --purge
 STUDIA_OUTPUT_DIR=/var/tmp/studia ./compile.sh
 ```
@@ -386,7 +409,7 @@ utilisez toujours `./compile.sh --clean` (ou `--purge` en cas de doute).
 ./run.sh --ram 6144 --cpus 4 --gl         # machine plus confortable
 ./run.sh --snapshot --disk test.qcow2     # test jetable avec disque
 ./run.sh --headless -- -serial file:serial.log
-./run.sh dist/studia-0.4.0-amd64.iso      # ISO explicite
+./run.sh dist/studia-0.5.0-amd64.iso      # ISO explicite
 ```
 
 Pour quitter QEMU : `Ctrl+C` dans le terminal, ou fermer la fenêtre.
@@ -428,7 +451,7 @@ sudo lb config \
   --archive-areas "main contrib non-free non-free-firmware" \
   --bootappend-live "boot=live components quiet splash username=studia user-fullname=Studia hostname=studia locales=fr_FR.UTF-8 keyboard-layouts=fr timezone=Europe/Paris" \
   --chroot-squashfs-compression-type zstd \
-  --chroot-squashfs-compression-level 19 \
+  --chroot-squashfs-compression-level 10 \
   --debian-installer none \
   --source false \
   --zsync false
@@ -447,7 +470,7 @@ BIOS, avec KVM :
 qemu-system-x86_64 \
   -enable-kvm -machine q35,accel=kvm -cpu host \
   -m 4096 -smp 4 \
-  -cdrom dist/studia-0.4.0-amd64.iso \
+  -cdrom dist/studia-0.5.0-amd64.iso \
   -boot d
 ```
 
@@ -460,7 +483,7 @@ qemu-system-x86_64 \
   -m 4096 -smp 4 \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,file=/tmp/studia-vars.fd \
-  -cdrom dist/studia-0.4.0-amd64.iso \
+  -cdrom dist/studia-0.5.0-amd64.iso \
   -boot d
 ```
 
@@ -589,7 +612,7 @@ sur une zone vide.
 ### Changer la version
 
 ```sh
-echo "0.5.0" > VERSION
+echo "0.6.0" > VERSION
 ./compile.sh --clean
 ```
 

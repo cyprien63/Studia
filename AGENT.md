@@ -79,7 +79,7 @@ Le dépôt ne fournit **pas d'installateur graphique**. Studia est conçue pour
 Studia/
 ├── AGENT.md                         # ce guide
 ├── README.md                        # documentation principale
-├── VERSION                          # version courante (0.4.0)
+├── VERSION                          # version courante (0.5.0)
 ├── LICENSE                          # licence MIT
 ├── .editorconfig                    # style d'édition
 ├── .gitignore                       # artefacts et fichiers temporaires
@@ -358,7 +358,7 @@ Copié tel quel dans le système live après l'installation des paquets.
 --apt-indices true
 --chroot-filesystem squashfs
 --chroot-squashfs-compression-type zstd
---chroot-squashfs-compression-level 19
+--chroot-squashfs-compression-level 10
 --compression none
 --checksums sha256
 --linux-flavours amd64
@@ -436,7 +436,8 @@ option CLI.
 | `STUDIA_FIRMWARE_BINARY` | `true` | Firmware côté binaire. |
 | `STUDIA_IGNORE_SYSTEM_DEFAULTS` | `true` | Ignore les valeurs système de live-build. |
 | `STUDIA_SQUASHFS_COMPRESSION` | `zstd` | Compression squashfs. |
-| `STUDIA_SQUASHFS_LEVEL` | `19` | Niveau de compression. |
+| `STUDIA_SQUASHFS_LEVEL` | `10` | Niveau zstd, plus bas pour accélérer le build. |
+| `STUDIA_BUILD_JOBS` | processeurs visibles | Nombre de processeurs utilisés par `mksquashfs`. |
 | `STUDIA_BOOTAPPEND_LIVE` | voir ci-dessus | Paramètres du démarrage live normal. |
 | `STUDIA_BOOTAPPEND_FAILSAFE` | voir ci-dessus | Paramètres du démarrage de secours. |
 | `STUDIA_ISO_VOLUME` | `STUDIA` | Label ISO. |
@@ -502,6 +503,8 @@ Lanceur Windows équivalent à `./compile.sh` :
 - monte le volume Docker `studia-build-trixie` sur `/build` afin que
   `--incremental` et `--configure-only` puissent conserver l'état entre les
   lancements, sans créer de fichiers temporaires dans le dépôt.
+- purge du volume les artefacts de `dist/` absents de l'hôte pour éviter de
+  restaurer des ISO supprimées, sans recopier les ISO de l'hôte dans `/build`.
 
 Le conteneur tourne en root et avec `--privileged`, car live-build monte des
 systèmes de fichiers virtuels dans son chroot. Le lien `studia-latest.iso` peut

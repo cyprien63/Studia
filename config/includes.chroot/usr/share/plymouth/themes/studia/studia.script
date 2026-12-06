@@ -12,7 +12,6 @@ logo.sprite.SetPosition(
 spinner.image = Image("studia-spinner-dot.png");
 spinner.count = 12;
 spinner.radius = 18;
-spinner.frame = 0;
 spinner.tick = 0;
 spinner.sprites = [];
 spinner.center_x = Window.GetX() + Window.GetWidth() / 2;
@@ -49,6 +48,9 @@ progress.track.sprite.SetPosition(progress.track.x, progress.track.y, 10);
 progress.fill.original = Image("studia-progress-fill.png");
 progress.fill.sprite = Sprite(progress.fill.original.Scale(1, progress.fill.original.GetHeight()));
 progress.fill.sprite.SetPosition(progress.track.x, progress.track.y, 11);
+progress.current = 0;
+progress.target = 0;
+progress.displayed_width = 1;
 
 if (Plymouth.GetMode() == "shutdown")
 {
@@ -56,18 +58,42 @@ if (Plymouth.GetMode() == "shutdown")
   progress.fill.sprite.SetOpacity(0);
 }
 
-fun refresh_callback ()
+fun draw_progress (value)
 {
-  spinner.tick++;
-  if (spinner.tick % 4 != 0)
+  width = Math.Int(progress.fill.original.GetWidth() * value);
+  if (width < 1)
+    width = 1;
+
+  if (width == progress.displayed_width)
     return;
 
-  spinner.frame = (spinner.frame + 1) % spinner.count;
+  progress.displayed_width = width;
+  progress.fill.sprite.SetImage(
+    progress.fill.original.Scale(width, progress.fill.original.GetHeight())
+  );
+}
+
+fun refresh_callback ()
+{
+  spinner.tick = (spinner.tick + 1) % 150;
+  rotation = (2 * 3.14159265 * spinner.tick) / 50;
+  breathing = 0.94 + 0.06 * (0.5 + 0.5 * Math.Cos((2 * 3.14159265 * spinner.tick) / 150));
+  logo.sprite.SetOpacity(breathing);
+
   for (i = 0; i < spinner.count; i++)
   {
-    distance = (i - spinner.frame + spinner.count) % spinner.count;
-    spinner.sprites[i].SetOpacity(0.18 + (spinner.count - distance) * 0.82 / spinner.count);
+    angle = rotation - (2 * 3.14159265 * i) / spinner.count;
+    opacity = 0.18 + 0.82 * (0.5 + 0.5 * Math.Cos(angle));
+    spinner.sprites[i].SetOpacity(opacity);
   }
+
+  difference = progress.target - progress.current;
+  if (Math.Abs(difference) > 0.001)
+    progress.current += difference * 0.18;
+  else
+    progress.current = progress.target;
+
+  draw_progress(progress.current);
 }
 
 fun progress_callback (time, value)
@@ -80,13 +106,7 @@ fun progress_callback (time, value)
   if (value > 1)
     value = 1;
 
-  width = Math.Int(progress.fill.original.GetWidth() * value);
-  if (width < 1)
-    width = 1;
-
-  progress.fill.sprite.SetImage(
-    progress.fill.original.Scale(width, progress.fill.original.GetHeight())
-  );
+  progress.target = value;
 }
 
 fun quit_callback ()
@@ -94,7 +114,9 @@ fun quit_callback ()
   if (Plymouth.GetMode() != "boot")
     return;
 
-  progress.fill.sprite.SetImage(progress.fill.original);
+  progress.current = 1;
+  progress.target = 1;
+  draw_progress(1);
   status.image = Image.Text("DÉMARRAGE TERMINÉ", 0.82, 0.86, 1, 1, "Sans 12", "center");
   status.sprite.SetImage(status.image);
   status.sprite.SetPosition(

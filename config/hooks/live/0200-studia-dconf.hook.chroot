@@ -1,0 +1,30 @@
+#!/bin/sh
+# =============================================================================
+# Studia — compilation des valeurs par défaut GNOME (hook chroot)
+# =============================================================================
+# Compile /etc/dconf/db/local.d/* en base binaire /etc/dconf/db/local,
+# utilisée par le profil dconf « user ».
+# =============================================================================
+
+set -e
+
+echo "[studia] Compilation de la base dconf système"
+mkdir -p /etc/dconf/db/local.d /etc/dconf/profile
+
+# Le profil doit exister avant dconf update.
+cat > /etc/dconf/profile/user <<'EOF'
+user-db:user
+system-db:local
+EOF
+
+find /etc/dconf/db/local.d -type f -exec chmod 0644 {} +
+chmod 0644 /etc/dconf/profile/user
+
+dconf update
+
+# Vérification : les clés doivent être présentes dans la base compilée.
+if [ -f /etc/dconf/db/local ]; then
+  echo "[studia] Base dconf locale compilée : $(wc -c < /etc/dconf/db/local) octets"
+fi
+
+echo "[studia] Configuration dconf terminée"

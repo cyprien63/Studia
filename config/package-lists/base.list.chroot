@@ -1,0 +1,87 @@
+# =============================================================================
+# Studia — socle système
+# =============================================================================
+# Outils de base, réseau, stockage, firmware et administration.
+# Les paquets live-boot, live-config, live-config-systemd et systemd-sysv sont
+# ajoutés automatiquement par live-build dans live.list.chroot.
+# =============================================================================
+
+# --- Noyau et amorçage -------------------------------------------------------
+linux-image-amd64
+console-setup
+keyboard-configuration
+locales
+tzdata
+plymouth
+plymouth-themes
+
+# --- Système et outils de base ----------------------------------------------
+sudo
+user-setup
+apt-utils
+ca-certificates
+bash-completion
+command-not-found
+dbus
+dbus-user-session
+file
+git
+gnupg
+less
+librsvg2-bin
+lsof
+man-db
+manpages
+manpages-fr
+nano
+vim-tiny
+plocate
+rsync
+unzip
+wget
+xz-utils
+zip
+zstd
+
+# --- Réseau ------------------------------------------------------------------
+bind9-dnsutils
+curl
+iproute2
+iputils-ping
+net-tools
+network-manager
+network-manager-gnome
+openssh-client
+wpasupplicant
+
+# --- Stockage et périphériques ----------------------------------------------
+cryptsetup
+dosfstools
+e2fsprogs
+gparted
+ntfs-3g
+parted
+udisks2
+polkitd
+pkexec
+xdg-user-dirs
+xdg-utils
+
+# --- Diagnostic et matériel --------------------------------------------------
+dmidecode
+htop
+pciutils
+smartmontools
+usbutils
+
+# --- Firmware (dépôt non-free-firmware) --------------------------------------
+firmware-linux
+firmware-amd-graphics
+firmware-atheros
+firmware-brcm80211
+firmware-iwlwifi
+firmware-misc-nonfree
+firmware-realtek
+firmware-sof-signed
+intel-microcode
+amd64-microcode

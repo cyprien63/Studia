@@ -1,0 +1,14 @@
+# =============================================================================
+# Studia — polices
+# =============================================================================
+# Inter pour l'interface, JetBrains Mono pour le code, Cantarell en secours,
+# Noto Color Emoji pour les emojis et les classiques DejaVu/Liberation.
+# =============================================================================
+
+fontconfig
+fonts-cantarell
+fonts-dejavu
+fonts-inter
+fonts-jetbrains-mono
+fonts-liberation
+fonts-noto-color-emoji

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Logo Studia">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2a5c"/>
+      <stop offset="1" stop-color="#0d0d1c"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9cc0ff"/>
+      <stop offset="1" stop-color="#c2a6ff"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ab4ff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#c2a6ff" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#tile)" stroke="url(#edge)" stroke-width="4"/>
+  <path d="M112 190 Q256 128 256 180 V352 Q256 304 112 366 Z" fill="url(#page)"/>
+  <path d="M400 190 Q256 128 256 180 V352 Q256 304 400 366 Z" fill="url(#page)" fill-opacity="0.74"/>
+  <path d="M256 180 V352" stroke="#0d0d1c" stroke-width="16" stroke-linecap="round"/>
+</svg>

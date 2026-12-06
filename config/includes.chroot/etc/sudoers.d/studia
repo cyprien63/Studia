@@ -1,0 +1,3 @@
+# Studia — session live : l'utilisateur « studia » peut utiliser sudo sans mot de passe.
+# Ce fichier est forcé en 0440 par le hook 0100-studia-basics.hook.chroot.
+studia ALL=(ALL:ALL) NOPASSWD: ALL

@@ -1,0 +1,19 @@
+# =============================================================================
+# Studia — apparence de l'écran de connexion GDM
+# =============================================================================
+# Ce fichier est compilé au démarrage de GDM par /usr/share/gdm/generate-config
+# vers /var/lib/gdm3/greeter-dconf-defaults.
+# =============================================================================
+
+[org/gnome/login-screen]
+logo='/usr/share/icons/hicolor/scalable/apps/studia-logo.svg'
+banner-message-enable=true
+banner-message-text='Bienvenue sur Studia — session live'
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/studia/studia-wallpaper.svg'
+picture-uri-dark='file:///usr/share/backgrounds/studia/studia-wallpaper.svg'
+picture-options='zoom'
+primary-color='#141428'
+secondary-color='#0b0b14'
+color-shading-type='solid'

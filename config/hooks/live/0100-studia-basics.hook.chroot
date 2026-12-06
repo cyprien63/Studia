@@ -1,0 +1,56 @@
+#!/bin/sh
+# =============================================================================
+# Studia — configuration de base du système (hook chroot)
+# =============================================================================
+# Exécuté après l'installation des paquets, avant le nettoyage.
+# =============================================================================
+
+set -e
+
+export DEBIAN_FRONTEND=noninteractive
+
+echo "[studia] Locales (fr_FR.UTF-8, en_US.UTF-8)"
+if [ -f /etc/locale.gen ]; then
+  sed -i 's/^# *\(fr_FR\.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+  sed -i 's/^# *\(en_US\.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+  grep -q '^fr_FR\.UTF-8 UTF-8' /etc/locale.gen || echo 'fr_FR.UTF-8 UTF-8' >> /etc/locale.gen
+  grep -q '^en_US\.UTF-8 UTF-8' /etc/locale.gen || echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen
+  locale-gen
+fi
+
+echo "[studia] Fuseau horaire Europe/Paris"
+if [ -e /usr/share/zoneinfo/Europe/Paris ]; then
+  ln -sf /usr/share/zoneinfo/Europe/Paris /etc/localtime
+  printf 'Europe/Paris\n' > /etc/timezone
+  dpkg-reconfigure -f noninteractive tzdata >/dev/null 2>&1 || true
+fi
+
+echo "[studia] Nom de machine"
+printf 'studia\n' > /etc/hostname
+
+echo "[studia] Permissions de sudo"
+if [ -f /etc/sudoers.d/studia ]; then
+  chmod 0440 /etc/sudoers.d/studia
+  chown root:root /etc/sudoers.d/studia
+  visudo -cf /etc/sudoers.d/studia >/dev/null
+fi
+
+echo "[studia] Services systemd"
+for service in NetworkManager.service bluetooth.service cups.service power-profiles-daemon.service gdm3.service; do
+  systemctl enable "$service" >/dev/null 2>&1 || true
+done
+systemctl set-default graphical.target >/dev/null 2>&1 || true
+
+echo "[studia] Désactivation des mises à jour automatiques pendant la session live"
+systemctl disable apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+
+echo "[studia] Répertoires Flatpak"
+mkdir -p /var/lib/flatpak /etc/flatpak/remotes.d
+
+echo "[studia] Caches de polices, icônes, MIME et applications"
+fc-cache -f >/dev/null 2>&1 || true
+gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+update-mime-database /usr/share/mime >/dev/null 2>&1 || true
+update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+
+echo "[studia] Configuration de base terminée"

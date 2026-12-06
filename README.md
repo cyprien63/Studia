@@ -1,1 +1,561 @@
 # Studia
+
+**Studia** est une distribution Linux **live** basée sur **Debian** et le bureau
+**GNOME**, pensée pour un usage étudiant : un système propre, rapide à démarrer,
+en français, facile à personnaliser et à recompiler.
+
+Le dépôt contient tout ce qu'il faut pour produire une ISO hybride amorçable en
+BIOS (Legacy) et en UEFI, de façon reproductible, avec `live-build`.
+
+| Élément | Valeur |
+| --- | --- |
+| Nom | Studia |
+| Version | voir [`VERSION`](VERSION) (actuellement `0.1.0`) |
+| Base | Debian `trixie` |
+| Architecture | `amd64` |
+| Bureau | GNOME 48 (thème sombre, Papirus, Inter, JetBrains Mono) |
+| Session live | utilisateur `studia`, connexion automatique, `sudo` sans mot de passe |
+| Langue / clavier | `fr_FR.UTF-8` / français (`fr`) |
+| Fuseau horaire | `Europe/Paris` |
+| Image | ISO hybride BIOS + UEFI, compression squashfs `zstd` |
+
+> Studia est un projet de distribution live. Elle ne dispose pas encore
+> d'installateur graphique : elle est conçue pour être testée et utilisée
+> depuis une clé USB ou une machine virtuelle.
+
+---
+
+## Sommaire
+
+- [Aperçu](#aperçu)
+- [Structure du dépôt](#structure-du-dépôt)
+- [Dépendances](#dépendances)
+- [Démarrage rapide](#démarrage-rapide)
+- [Le script `compile.sh`](#le-script-compilesh)
+- [Le script `run.sh`](#le-script-runsh)
+- [Construire et tester à la main](#construire-et-tester-à-la-main)
+- [Comment le build est organisé](#comment-le-build-est-organisé)
+- [Personnalisation rapide](#personnalisation-rapide)
+- [Reproductibilité](#reproductibilité)
+- [Dépannage](#dépannage)
+- [Documentation détaillée](#documentation-détaillée)
+- [Licence](#licence)
+
+---
+
+## Aperçu
+
+Studia fournit :
+
+- un bureau GNOME minimal et cohérent (GNOME Core + quelques applications) ;
+- Firefox ESR en français, LibreOffice (Writer, Calc, Impress) en français ;
+- la prise en charge du français (orthographe, grammaire, césure) ;
+- PipeWire, Bluetooth, impression, Flatpak et GNOME Software ;
+- les firmwares Wi-Fi/GPU les plus courants (dépôt `non-free-firmware`) ;
+- des valeurs par défaut GNOME appliquées via `dconf` système ;
+- un outil `studia-info` (menu des applications et terminal) ;
+- un fond d'écran et un logo Studia ;
+- des scripts de compilation et de test QEMU documentés.
+
+---
+
+## Structure du dépôt
+
+```
+Studia/
+├── compile.sh                     # compilation complète de l'ISO
+├── run.sh                         # lancement de l'ISO dans QEMU
+├── VERSION                        # version de la distribution
+├── README.md
+├── LICENSE
+│
+├── scripts/
+│   ├── build.conf                 # configuration centrale du build
+│   └── lib/common.sh              # fonctions partagées (logs, ISO récente…)
+│
+├── templates/                     # fichiers rendus par compile.sh
+│   ├── os-release.in
+│   ├── lsb-release.in
+│   ├── issue.in
+│   └── studia-version.in
+│
+├── config/                        # arborescence live-build
+│   ├── package-lists/             # listes de paquets modulaires
+│   │   ├── base.list.chroot
+│   │   ├── desktop.list.chroot
+│   │   ├── apps.list.chroot
+│   │   ├── fonts.list.chroot
+│   │   └── themes.list.chroot
+│   │
+│   ├── includes.chroot/           # fichiers copiés dans le système live
+│   │   ├── etc/
+│   │   │   ├── apt/apt.conf.d/99studia
+│   │   │   ├── dconf/              # valeurs par défaut GNOME
+│   │   │   ├── default/{locale,keyboard}
+│   │   │   ├── gdm3/
+│   │   │   │   ├── daemon.conf     # connexion automatique
+│   │   │   │   └── greeter.dconf-defaults  # apparence de l'écran de connexion
+│   │   │   ├── skel/               # squelette du profil live
+│   │   │   ├── sudoers.d/studia
+│   │   │   ├── hostname, hosts, issue.net
+│   │   │   └── os-release, lsb-release, issue, studia-version (générés)
+│   │   └── usr/
+│   │       ├── local/bin/studia-info
+│   │       └── share/
+│   │           ├── applications/studia-info.desktop
+│   │           ├── backgrounds/studia/studia-wallpaper.svg
+│   │           ├── icons/hicolor/scalable/apps/studia-logo.svg
+│   │           ├── pixmaps/studia-logo.svg
+│   │           └── doc/studia/README.md
+│   │
+│   ├── includes.binary/           # fichiers copiés à la racine de l'ISO
+│   │   └── README.txt
+│   │
+│   ├── hooks/live/                # hooks exécutés dans le chroot
+│   │   ├── 0100-studia-basics.hook.chroot
+│   │   ├── 0200-studia-dconf.hook.chroot
+│   │   └── 0300-studia-cleanup.hook.chroot
+│   │
+│   ├── bootloaders/splash.svg     # écran d'amorçage
+│   └── archives/README.md         # dépôts APT supplémentaires
+│
+└── docs/
+    ├── logiciels.md               # ajouter/retirer des logiciels
+    ├── fonctionnalites.md         # ajouter des fonctionnalités et services
+    ├── interface.md               # personnaliser GNOME
+    └── depannage.md               # résoudre les problèmes
+```
+
+Les dossiers `binary/`, `chroot/`, `cache/`, `dist/`, `logs/` et les fichiers
+de configuration générés par `lb config` ne sont pas versionnés : ils sont
+recréés par `compile.sh`.
+
+---
+
+## Dépendances
+
+Le build doit être lancé sur une machine Debian ou Ubuntu récente, en `amd64`.
+
+### Paquets Debian / Ubuntu
+
+```sh
+sudo apt update
+sudo apt install \
+  live-build debootstrap xorriso squashfs-tools \
+  mtools dosfstools e2fsprogs parted gdisk rsync cpio file \
+  syslinux syslinux-common isolinux grub-pc-bin grub-efi-amd64-bin \
+  wget curl git make zip unzip xz-utils zstd \
+  qemu-system-x86 qemu-utils ovmf
+```
+
+- `live-build` ≥ 2024 est recommandé (options utilisées par `compile.sh`).
+- `ovmf` n'est utile que pour tester en UEFI avec `run.sh`.
+- `qemu-utils` fournit `qemu-img` pour les disques virtuels.
+- `shellcheck` et `tree` sont facultatifs (qualité et affichage).
+
+### Vérifier l'environnement
+
+```sh
+lb --version
+qemu-system-x86_64 --version
+command -v qemu-img
+ls /dev/kvm            # présent si la virtualisation matérielle est active
+```
+
+Si `/dev/kvm` existe mais n'est pas accessible :
+
+```sh
+sudo usermod -aG kvm "$USER"
+# puis se déconnecter et se reconnecter
+```
+
+> Le build nécessite les droits root. `compile.sh` élève automatiquement les
+> privilèges avec `sudo -E` et rend les artefacts à l'utilisateur appelant.
+> Ne lancez jamais `run.sh` avec `sudo`.
+
+---
+
+## Démarrage rapide
+
+```sh
+# 1. Compiler l'ISO (20 à 60 min selon la machine)
+./compile.sh
+
+# 2. Lancer la dernière ISO dans QEMU
+./run.sh
+```
+
+À la fin du build :
+
+```
+dist/studia-0.1.0-amd64.iso
+dist/studia-0.1.0-amd64.iso.sha256
+dist/studia-0.1.0-amd64.contents
+dist/studia-0.1.0-amd64.packages
+dist/studia-0.1.0-amd64.files
+dist/studia-0.1.0-amd64.size
+dist/studia-latest.iso -> studia-0.1.0-amd64.iso
+logs/build-YYYYMMDD-HHMMSS.log
+```
+
+Vérifier l'empreinte :
+
+```sh
+cd dist
+sha256sum -c studia-0.1.0-amd64.iso.sha256
+```
+
+Écrire sur une clé USB (remplacer `/dev/sdX` par le bon périphérique) :
+
+```sh
+sudo dd if=dist/studia-0.1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+```
+
+---
+
+## Le script `compile.sh`
+
+`compile.sh` enchaîne :
+
+1. la vérification des commandes et de l'espace disque ;
+2. le calcul d'un horodatage reproductible (`SOURCE_DATE_EPOCH`) ;
+3. le rendu de `os-release`, `lsb-release`, `issue` et `studia-version` ;
+4. la suppression des fichiers générés par un précédent `lb config` ;
+5. un `lb config` déterministe (voir `scripts/build.conf`) ;
+6. le nettoyage des étapes précédentes ;
+7. `lb build` ;
+8. le rangement de l'ISO et de ses métadonnées dans `dist/`, avec SHA-256.
+
+### Options
+
+| Option | Effet |
+| --- | --- |
+| `-h`, `--help` | Affiche l'aide. |
+| `-V`, `--version` | Affiche la version de Studia. |
+| `--suite CODE` | Distribution Debian (défaut : `trixie`). |
+| `--arch ARCH` | Architecture (défaut : `amd64`). |
+| `--mirror URL` | Miroir Debian principal. |
+| `--security-mirror URL` | Miroir Debian `security`. |
+| `--output DIR` | Dossier de sortie (défaut : `dist/`). |
+| `--clean` | Nettoie chroot/binary/stages, conserve le cache APT. |
+| `--purge` | Nettoie tout, y compris le cache APT. |
+| `--incremental` | Ne nettoie pas (build incrémental, déconseillé). |
+| `--configure-only` | Configure et nettoie, puis s'arrête avant `lb build`. |
+| `--print-config` | Affiche la commande `lb config` complète et quitte. |
+| `-v`, `--verbose` | Sortie live-build plus détaillée. |
+
+Toutes les valeurs de `scripts/build.conf` peuvent être surchargées par une
+variable d'environnement :
+
+```sh
+STUDIA_SQUASHFS_LEVEL=15 ./compile.sh --clean
+STUDIA_SUITE=bookworm ./compile.sh --purge
+STUDIA_OUTPUT_DIR=/var/tmp/studia ./compile.sh
+```
+
+### Modes de nettoyage
+
+| Mode | Cache APT | Chroot / binary | Usage |
+| --- | --- | --- | --- |
+| `--clean` (défaut) | conservé | supprimé | reconstruction normale |
+| `--purge` | supprimé | supprimé | libérer de l'espace, repartir de zéro |
+| `--incremental` | conservé | conservé | itérations rapides, à éviter après un changement de paquets |
+
+Après une modification des listes de paquets, des hooks ou des includes,
+utilisez toujours `./compile.sh --clean` (ou `--purge` en cas de doute).
+
+---
+
+## Le script `run.sh`
+
+`run.sh` démarre la dernière ISO de `dist/` (ou une ISO passée en argument) avec :
+
+- KVM si `/dev/kvm` est accessible, sinon émulation TCG ;
+- 4 Gio de RAM par défaut (2 Gio si la machine a moins de 8 Gio) ;
+- jusqu'à 4 vCPU ;
+- UEFI (OVMF) si disponible, sinon BIOS ; les deux peuvent être forcés ;
+- un disque qcow2 optionnel ;
+- un affichage GTK, SDL, Spice ou sans interface.
+
+### Options
+
+| Option | Effet |
+| --- | --- |
+| `--iso CHEMIN` | ISO à démarrer, ou dossier contenant des ISO. |
+| `--ram MIO` | Mémoire vive en Mio. |
+| `--cpus N` | Nombre de vCPU. |
+| `--disk [CHEMIN]` | Ajoute un disque qcow2 (défaut : `dist/studia.qcow2`). |
+| `--disk-size TAILLE` | Taille du disque créé (défaut : `20G`). |
+| `--uefi` / `--bios` | Force le firmware. |
+| `--gl` | Active virtio-gpu + OpenGL. |
+| `--display MODE` | `gtk` (défaut), `sdl`, `spice`, `none`. |
+| `--headless` | Équivalent à `--display none` + console série. |
+| `--audio` | Active la sortie audio PulseAudio/PipeWire. |
+| `--snapshot` | Jette les écritures du disque après extinction. |
+| `--persist` | Conserve les variables UEFI entre deux lancements. |
+| `--no-kvm` | Force l'émulation TCG. |
+| `--` | Passe les arguments suivants à QEMU. |
+
+### Exemples
+
+```sh
+./run.sh                                  # dernière ISO, réglages automatiques
+./run.sh --uefi --disk                    # UEFI + disque persistant de 20 Gio
+./run.sh --ram 6144 --cpus 4 --gl         # machine plus confortable
+./run.sh --snapshot --disk test.qcow2     # test jetable avec disque
+./run.sh --headless -- -serial file:serial.log
+./run.sh dist/studia-0.1.0-amd64.iso      # ISO explicite
+```
+
+Pour quitter QEMU : `Ctrl+C` dans le terminal, ou fermer la fenêtre.
+`Ctrl+Alt+G` libère la souris.
+
+---
+
+## Construire et tester à la main
+
+### Voir la commande `lb config` exacte
+
+```sh
+./compile.sh --print-config
+```
+
+### Configurer puis compiler manuellement
+
+```sh
+./compile.sh --configure-only
+sudo lb build
+```
+
+L'ISO produite s'appelle `studia-amd64.hybrid.iso` à la racine du dépôt.
+
+### Configuration manuelle complète
+
+```sh
+cd /chemin/vers/Studia
+
+sudo lb config \
+  --mode debian \
+  --distribution trixie \
+  --architecture amd64 \
+  --binary-images iso-hybrid \
+  --bootloaders "syslinux grub-efi" \
+  --uefi-secure-boot auto \
+  --image-name studia \
+  --iso-volume STUDIA \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --bootappend-live "boot=live components quiet splash username=studia user-fullname=Studia hostname=studia locales=fr_FR.UTF-8 keyboard-layouts=fr timezone=Europe/Paris" \
+  --chroot-squashfs-compression-type zstd \
+  --chroot-squashfs-compression-level 19 \
+  --debian-installer none \
+  --source false \
+  --zsync false
+
+sudo lb build
+```
+
+`compile.sh --print-config` ajoute les miroirs, la sécurité, les métadonnées ISO
+et les options de reproductibilité : préférez-le pour éviter les oublis.
+
+### Tester l'ISO à la main
+
+BIOS, avec KVM :
+
+```sh
+qemu-system-x86_64 \
+  -enable-kvm -machine q35,accel=kvm -cpu host \
+  -m 4096 -smp 4 \
+  -cdrom dist/studia-0.1.0-amd64.iso \
+  -boot d
+```
+
+UEFI (OVMF) :
+
+```sh
+cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/studia-vars.fd
+qemu-system-x86_64 \
+  -enable-kvm -machine q35,accel=kvm -cpu host \
+  -m 4096 -smp 4 \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+  -drive if=pflash,format=raw,file=/tmp/studia-vars.fd \
+  -cdrom dist/studia-0.1.0-amd64.iso \
+  -boot d
+```
+
+### Nettoyer
+
+```sh
+sudo lb clean --all      # garde le cache APT
+sudo lb clean --purge    # supprime aussi le cache APT
+```
+
+`compile.sh` s'en charge automatiquement ; ces commandes servent au dépannage.
+
+---
+
+## Comment le build est organisé
+
+### `config/package-lists/`
+
+Chaque fichier `*.list.chroot` est une liste de paquets. Les commentaires `#`
+sont autorisés, ainsi que les directives conditionnelles de live-build
+(`#if`, `#nif`) et les lignes `!commande`. Les listes sont volontairement
+séparées par thème :
+
+- `base` : noyau, réseau, stockage, firmware, outils système ;
+- `desktop` : GNOME, GDM, PipeWire, Bluetooth, impression, Flatpak ;
+- `apps` : navigateur, bureautique, médias, utilitaires ;
+- `fonts` : Inter, JetBrains Mono, Cantarell, Noto Emoji ;
+- `themes` : Adwaita, Papirus, Yaru, Arc.
+
+`live-build` ajoute automatiquement `live-boot`, `live-config`,
+`live-config-systemd` et `systemd-sysv` dans `live.list.chroot` (généré).
+
+### `config/includes.chroot/`
+
+Copié tel quel dans le système live après l'installation des paquets. C'est ici
+que se trouvent les fichiers `/etc`, les binaires locaux, les thèmes et les
+fonds d'écran.
+
+### `config/includes.binary/`
+
+Copié à la racine de l'ISO (le fichier `README.txt` visible sur la clé).
+
+### `config/hooks/live/*.hook.chroot`
+
+Hooks exécutés dans le chroot, après les paquets et avant le squashfs :
+
+1. `0100-studia-basics` : locales, fuseau horaire, hostname, sudoers, services,
+   caches de polices/icônes/MIME ;
+2. `0200-studia-dconf` : compilation de la base `dconf` système ;
+3. `0300-studia-cleanup` : nettoyage APT, journaux, `machine-id`, clés SSH.
+
+Un hook qui échoue fait échouer le build : c'est volontaire.
+
+### `config/archives/`
+
+Dépôts APT supplémentaires (clés, préférences, sources). Voir le README du
+dossier et [`docs/logiciels.md`](docs/logiciels.md).
+
+### `config/bootloaders/splash.svg`
+
+Image affichée par les menus d'amorçage Syslinux/GRUB.
+
+### `templates/`
+
+Fichiers `.in` rendus par `compile.sh` avec la version et la suite Debian. Les
+fichiers générés sont ignorés par Git.
+
+---
+
+## Personnalisation rapide
+
+### Ajouter un paquet
+
+```sh
+echo "votre-paquet" >> config/package-lists/apps.list.chroot
+./compile.sh --clean
+```
+
+### Retirer un paquet
+
+Éditez la liste concernée, puis :
+
+```sh
+./compile.sh --clean
+```
+
+### Changer le fond d'écran
+
+Remplacez `config/includes.chroot/usr/share/backgrounds/studia/studia-wallpaper.svg`
+et ajustez éventuellement les URI dans
+`config/includes.chroot/etc/dconf/db/local.d/00-studia`.
+
+### Changer les valeurs GNOME par défaut
+
+Éditez `config/includes.chroot/etc/dconf/db/local.d/00-studia`. Le hook
+`0200-studia-dconf` recompile la base à chaque build. Pour tester une valeur :
+
+```sh
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-light'
+```
+
+### Changer la version
+
+```sh
+echo "0.2.0" > VERSION
+./compile.sh --clean
+```
+
+### Changer la suite Debian
+
+```sh
+STUDIA_SUITE=bookworm ./compile.sh --purge
+```
+
+Vérifiez que les paquets existent dans la suite choisie : les noms évoluent
+entre Debian.
+
+---
+
+## Reproductibilité
+
+`compile.sh` :
+
+- fixe `TZ=UTC` et `LC_ALL=C` ;
+- calcule `SOURCE_DATE_EPOCH` depuis `STUDIA_SOURCE_DATE_EPOCH`, sinon depuis
+  l'environnement, sinon depuis le dernier commit Git, sinon depuis la date de
+  `VERSION` ;
+- fixe les métadonnées ISO (application, éditeur, préparateur, volume) ;
+- produit des sommes SHA-256.
+
+Pour une date explicite :
+
+```sh
+STUDIA_SOURCE_DATE_EPOCH=1767225600 ./compile.sh --purge
+```
+
+Deux builds sur la même machine, avec le même cache et le même horodatage,
+donnent des ISO très proches ; les dépôts Debian pouvant évoluer, une
+reproductibilité bit-à-bit stricte nécessite un miroir figé (snapshot Debian).
+
+---
+
+## Dépannage
+
+Les causes les plus fréquentes :
+
+| Symptôme | Piste |
+| --- | --- |
+| `Root privileges needed` | Lancez `./compile.sh`, il élève les droits. |
+| Paquet introuvable | Vérifiez la suite, le miroir et `non-free-firmware`. |
+| Build bloqué au téléchargement | Réseau/proxy, miroir, cache APT. |
+| Plus d'espace disque | `./compile.sh --purge`, libérez ≥ 20 Gio. |
+| Écran noir dans QEMU | Testez `--bios`, `--gl`, ou augmentez `--ram`. |
+| QEMU très lent | Activez KVM (`/dev/kvm`, groupe `kvm`). |
+| Session GNOME absente | Vérifiez `gdm3`, `gnome-core`, les logs de build. |
+| UEFI ne démarre pas | Installez `ovmf`, testez `--bios`, vérifiez la clé USB. |
+
+Guide complet : [`docs/depannage.md`](docs/depannage.md).
+
+---
+
+## Documentation détaillée
+
+- [`docs/logiciels.md`](docs/logiciels.md) — ajouter/retirer des logiciels,
+  gérer les listes de paquets, les dépôts APT et les hooks APT.
+- [`docs/fonctionnalites.md`](docs/fonctionnalites.md) — ajouter des scripts,
+  des services systemd, des outils maison et modifier la configuration système.
+- [`docs/interface.md`](docs/interface.md) — personnaliser GNOME : thèmes,
+  icônes, fond d'écran, extensions, `dconf`/`gsettings`.
+- [`docs/depannage.md`](docs/depannage.md) — build, dépendances, cache, QEMU,
+  erreurs de configuration.
+
+---
+
+## Licence
+
+MIT — voir [`LICENSE`](LICENSE).
+
+Les composants logiciels inclus dans l'ISO (Debian, GNOME, Firefox, LibreOffice,
+etc.) conservent leurs licences respectives.

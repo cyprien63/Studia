@@ -1,0 +1,38 @@
+#!/bin/sh
+# =============================================================================
+# Studia — nettoyage final de l'image (hook chroot)
+# =============================================================================
+# Réduit la taille de l'image et supprime les données propres à la machine
+# de build (machine-id, clés SSH, journaux, caches APT).
+# =============================================================================
+
+set -e
+
+echo "[studia] Nettoyage APT"
+apt-get clean
+rm -rf /var/lib/apt/lists/*
+rm -rf /var/cache/apt/archives/*.deb
+rm -rf /var/cache/apt/archives/partial/*
+
+echo "[studia] Nettoyage des fichiers temporaires"
+rm -rf /tmp/* /var/tmp/* 2>/dev/null || true
+rm -rf /var/crash/* /var/lib/systemd/coredump/* 2>/dev/null || true
+
+echo "[studia] Troncature des journaux"
+find /var/log -xdev -type f -exec truncate -s 0 {} + 2>/dev/null || true
+rm -rf /var/log/journal/* 2>/dev/null || true
+
+echo "[studia] Réinitialisation de machine-id"
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id
+ln -sf /etc/machine-id /var/lib/dbus/machine-id
+
+echo "[studia] Suppression des clés SSH et baux DHCP de la machine de build"
+rm -f /etc/ssh/ssh_host_* 2>/dev/null || true
+rm -f /var/lib/dhcp/dhclient.leases 2>/dev/null || true
+rm -f /var/lib/NetworkManager/*.lease 2>/dev/null || true
+
+echo "[studia] Suppression des historiques de shell"
+rm -f /root/.bash_history /home/*/.bash_history 2>/dev/null || true
+
+echo "[studia] Nettoyage terminé"

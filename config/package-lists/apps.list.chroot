@@ -1,0 +1,51 @@
+# =============================================================================
+# Studia — applications
+# =============================================================================
+# Navigateur, bureautique, médias et utilitaires adaptés à un usage étudiant.
+# =============================================================================
+
+# --- Navigation --------------------------------------------------------------
+firefox-esr
+firefox-esr-l10n-fr
+
+# --- Bureautique -------------------------------------------------------------
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-l10n-fr
+hunspell-fr
+mythes-fr
+hyphen-fr
+
+# --- Documents et images -----------------------------------------------------
+evince
+file-roller
+gnome-text-editor
+loupe
+simple-scan
+gnome-snapshot
+
+# --- Médiathèque et lecture --------------------------------------------------
+totem
+rhythmbox
+cheese
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+gstreamer1.0-libav
+
+# --- Utilitaires GNOME -------------------------------------------------------
+baobab
+gnome-calculator
+gnome-calendar
+gnome-characters
+gnome-clocks
+gnome-connections
+gnome-contacts
+gnome-disk-utility
+gnome-font-viewer
+gnome-logs
+gnome-maps
+gnome-system-monitor
+gnome-weather
+yelp

@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# État et sorties générés par live-build
+# ---------------------------------------------------------------------------
+/binary/
+/chroot/
+/cache/
+/source/
+/config/binary
+/config/bootstrap
+/config/chroot
+/config/common
+/config/source
+/config/apt
+/config/debian-installer
+/config/includes
+/config/includes.bootstrap
+/config/includes.chroot_after_packages
+/config/includes.chroot_before_packages
+/config/includes.installer
+/config/includes.source
+/config/packages
+/config/packages.binary
+/config/packages.chroot
+/config/preseed
+/config/rootfs
+/config/hooks/normal/
+/config/package-lists/live.list.chroot
+
+# Hooks par défaut de live-build (recréés à chaque lb config)
+/config/hooks/live/0010-disable-kexec-tools.hook.chroot
+/config/hooks/live/0050-disable-sysvinit-tmpfs.hook.chroot
+
+# Fichiers rendus depuis templates/ par compile.sh
+/config/includes.chroot/etc/os-release
+/config/includes.chroot/etc/lsb-release
+/config/includes.chroot/etc/issue
+/config/includes.chroot/etc/studia-version
+
+# ---------------------------------------------------------------------------
+# Artefacts de compilation et de test
+# ---------------------------------------------------------------------------
+/dist/
+/logs/
+/build/
+*.iso
+*.iso.zsync
+*.hybrid.iso
+*.contents
+*.files
+*.packages
+*.size
+
+# Disques virtuels et variables UEFI de QEMU
+*.qcow2
+*.fd
+
+# ---------------------------------------------------------------------------
+# Divers
+# ---------------------------------------------------------------------------
+*.swp
+*~
+.DS_Store

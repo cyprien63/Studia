@@ -1,0 +1,5 @@
+# Studia — réglages APT par défaut
+APT::Install-Recommends "true";
+APT::Install-Suggests "false";
+Acquire::Retries "3";
+Acquire::Languages "none";

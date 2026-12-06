@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# =============================================================================
+# studia-info — résumé de la session Studia
+# =============================================================================
+# Affiche les informations essentielles de la distribution et de la machine.
+# Utilisable en terminal ou depuis le menu des applications (studia-info).
+# =============================================================================
+
+set -u
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  BOLD=$'\033[1m'
+  BLUE=$'\033[1;34m'
+  DIM=$'\033[2m'
+  RESET=$'\033[0m'
+else
+  BOLD=""
+  BLUE=""
+  DIM=""
+  RESET=""
+fi
+
+get_field() {
+  # get_field FICHIER CLE
+  [ -r "$1" ] || return 1
+  sed -n "s/^$2=//p" "$1" | head -n 1 | tr -d '"'
+}
+
+os_name="Studia"
+os_version=""
+os_base="Debian"
+if [ -r /etc/os-release ]; then
+  os_name="$(get_field /etc/os-release NAME || true)"
+  os_version="$(get_field /etc/os-release VERSION_ID || true)"
+  os_base="$(get_field /etc/os-release DEBIAN_CODENAME || true)"
+  [ -n "$os_name" ] || os_name="Studia"
+  [ -n "$os_base" ] || os_base="Debian"
+fi
+
+kernel="$(uname -r 2>/dev/null || echo inconnu)"
+machine="$(uname -m 2>/dev/null || echo inconnue)"
+hostname_value="$(hostname 2>/dev/null || echo inconnu)"
+
+cpu_model=""
+if command -v lscpu >/dev/null 2>&1; then
+  cpu_model="$(lscpu | sed -n 's/^Nom de modèle : *//p; s/^Model name: *//p' | head -n 1)"
+fi
+if [ -z "$cpu_model" ] && [ -r /proc/cpuinfo ]; then
+  cpu_model="$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -n 1)"
+fi
+[ -n "$cpu_model" ] || cpu_model="Processeur inconnu"
+cpu_cores="$(nproc 2>/dev/null || echo 1)"
+
+mem_total=""
+if [ -r /proc/meminfo ]; then
+  mem_kb="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+  if [ -n "${mem_kb:-}" ]; then
+    mem_total="$((mem_kb / 1024)) Mio"
+  fi
+fi
+mem_total="${mem_total:-inconnue}"
+
+disk_root="$(df -h / 2>/dev/null | awk 'NR==2 {print $3 " / " $2 " (" $5 ")"}')"
+[ -n "${disk_root:-}" ] || disk_root="inconnu"
+
+uptime_value="$(uptime -p 2>/dev/null | sed 's/^up //')"
+[ -n "${uptime_value:-}" ] || uptime_value="inconnu"
+
+desktop="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-inconnu}}"
+session_type="${XDG_SESSION_TYPE:-inconnu}"
+session_class="${XDG_SESSION_CLASS:-inconnu}"
+
+gpu=""
+if command -v lspci >/dev/null 2>&1; then
+  gpu="$(lspci 2>/dev/null | awk -F': ' '/VGA compatible controller|3D controller/ {print $2; exit}')"
+fi
+[ -n "${gpu:-}" ] || gpu="inconnu"
+
+ip_addresses="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^$' | paste -sd ', ' -)"
+[ -n "${ip_addresses:-}" ] || ip_addresses="aucune"
+
+printf '\n%s%s%s\n' "$BOLD$BLUE" "Studia — informations système" "$RESET"
+printf '%s\n' "──────────────────────────────────────────────"
+printf '%-16s %s\n' "Distribution"   "$os_name $os_version (Debian $os_base)"
+printf '%-16s %s\n' "Noyau"          "$kernel"
+printf '%-16s %s\n' "Architecture"   "$machine"
+printf '%-16s %s\n' "Machine"        "$hostname_value"
+printf '%-16s %s\n' "Processeur"     "$cpu_model ($cpu_cores cœurs)"
+printf '%-16s %s\n' "Mémoire"        "$mem_total"
+printf '%-16s %s\n' "Disque racine"  "$disk_root"
+printf '%-16s %s\n' "Carte graphique" "$gpu"
+printf '%-16s %s\n' "Bureau"         "$desktop ($session_type, $session_class)"
+printf '%-16s %s\n' "Adresse IP"     "$ip_addresses"
+printf '%-16s %s\n' "Démarré depuis" "$uptime_value"
+printf '%s\n' "──────────────────────────────────────────────"
+printf '%sAide et documentation : /usr/share/doc/studia/ — dépôt : %s%s\n\n' \
+  "$DIM" "https://github.com/cyprien63/Studia" "$RESET"

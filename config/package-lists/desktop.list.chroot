@@ -1,0 +1,48 @@
+# =============================================================================
+# Studia — bureau GNOME
+# =============================================================================
+# Bureau GNOME minimal et propre. gnome-core fournit GNOME Shell, GDM,
+# Nautilus, le Centre de contrôle, GNOME Software, etc.
+# =============================================================================
+
+gnome-core
+gdm3
+gnome-session
+gnome-shell
+gnome-settings-daemon
+gnome-control-center
+gnome-keyring
+nautilus
+
+# --- dconf et caches (requis par le hook 0200) -------------------------------
+dconf-cli
+desktop-file-utils
+gtk-update-icon-cache
+shared-mime-info
+
+# --- Applications GNOME complémentaires -------------------------------------
+gnome-tour
+gnome-tweaks
+gnome-shell-extension-manager
+gnome-shell-extension-appindicator
+gnome-shell-extension-user-theme
+
+# --- Paquets logiciels -------------------------------------------------------
+flatpak
+gnome-software-plugin-flatpak
+
+# --- Audio / Bluetooth -------------------------------------------------------
+pipewire
+pipewire-pulse
+wireplumber
+gstreamer1.0-pipewire
+libspa-0.2-bluetooth
+bluez
+gnome-bluetooth-sendto
+power-profiles-daemon
+
+# --- Impression --------------------------------------------------------------
+cups
+printer-driver-cups-pdf
+system-config-printer
+avahi-daemon

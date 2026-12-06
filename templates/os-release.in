@@ -1,0 +1,11 @@
+PRETTY_NAME="Studia @STUDIA_VERSION@"
+NAME="Studia"
+VERSION_ID="@STUDIA_VERSION@"
+VERSION="@STUDIA_VERSION@ (Debian @STUDIA_SUITE@)"
+VERSION_CODENAME="@STUDIA_SUITE@"
+ID=studia
+ID_LIKE=debian
+HOME_URL="https://github.com/cyprien63/Studia"
+SUPPORT_URL="https://github.com/cyprien63/Studia/issues"
+BUG_REPORT_URL="https://github.com/cyprien63/Studia/issues"
+DEBIAN_CODENAME="@STUDIA_SUITE@"

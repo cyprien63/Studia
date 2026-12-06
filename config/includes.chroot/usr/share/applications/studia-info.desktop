@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Informations Studia
+Name[en]=Studia Information
+Comment=Afficher les informations du système Studia
+Comment[en]=Show Studia system information
+Exec=/usr/local/bin/studia-info
+Icon=studia-logo
+Terminal=true
+Categories=System;Utility;
+Keywords=studia;systeme;système;information;noyau;matériel;hardware;
+StartupNotify=false

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" role="img" aria-label="Fond d'écran Studia">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d1d3d"/>
+      <stop offset="0.55" stop-color="#121226"/>
+      <stop offset="1" stop-color="#07070d"/>
+    </linearGradient>
+    <radialGradient id="glow-blue" cx="0.18" cy="0.12" r="0.62">
+      <stop offset="0" stop-color="#5b8cff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#5b8cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-violet" cx="0.86" cy="0.82" r="0.58">
+      <stop offset="0" stop-color="#a06bff" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#a06bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9cc0ff"/>
+      <stop offset="1" stop-color="#c2a6ff"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ab4ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c2a6ff" stop-opacity="0.10"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="2560" height="1440" fill="url(#bg)"/>
+  <rect width="2560" height="1440" fill="url(#glow-blue)"/>
+  <rect width="2560" height="1440" fill="url(#glow-violet)"/>
+
+  <g opacity="0.07" stroke="#ffffff" stroke-width="2" fill="none">
+    <path d="M-200 1180 C 420 900, 760 1000, 1280 760 S 2160 520, 2780 300"/>
+    <path d="M-200 1280 C 420 1000, 760 1100, 1280 860 S 2160 620, 2780 400"/>
+    <path d="M-200 1380 C 420 1100, 760 1200, 1280 960 S 2160 720, 2780 500"/>
+  </g>
+
+  <g transform="translate(1120 330)">
+    <rect x="0" y="0" width="320" height="320" rx="78" fill="#ffffff" fill-opacity="0.05" stroke="url(#ring)" stroke-width="2"/>
+    <path d="M62 112 Q160 70 160 104 V246 Q160 214 62 256 Z" fill="url(#mark)"/>
+    <path d="M258 112 Q160 70 160 104 V246 Q160 214 258 256 Z" fill="url(#mark)" fill-opacity="0.72"/>
+    <path d="M160 104 V246" stroke="#121226" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <text x="1280" y="856" text-anchor="middle" font-family="Inter, Cantarell, sans-serif" font-size="148" font-weight="600" letter-spacing="10" fill="#f4f5ff">Studia</text>
+  <text x="1280" y="940" text-anchor="middle" font-family="Inter, Cantarell, sans-serif" font-size="30" font-weight="500" letter-spacing="9" fill="#9aa4c8">ÉTUDIER · CRÉER · PARTAGER</text>
+</svg>
